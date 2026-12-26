@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-export type QualityTier = 'high' | 'medium' | 'low';
+export type QualityTier = 'low' | 'balanced' | 'cinematic';
 export type QualityMode = 'auto' | QualityTier;
 
 export interface DeviceProfile {
@@ -18,64 +18,71 @@ export interface DeviceProfile {
   enablePostProcessing: boolean;
   enableNoise: boolean;
   enableShadows: boolean;
+  enableForestShadows: boolean;
   anisotropy: number;
 }
 
 const PRESETS: Record<QualityTier, Omit<DeviceProfile, 'isMobile'>> = {
-  // Tuned gracefully for GTX 1650 (4 GB VRAM) / desktop GPUs
-  high: {
-    tier: 'high',
+  // Stable 60 FPS target on capable desktop GPUs
+  cinematic: {
+    tier: 'cinematic',
     dpr: [1, 1.5],
     shadowMapSize: 2048,
-    treeCount: 164,
-    tombstoneCount: 84,
-    rockCount: 95,
-    leafCount: 190,
-    fogCardCount: 44,
-    emberCount: 140,
-    dustCount: 280,
+    treeCount: 156,
+    tombstoneCount: 82,
+    rockCount: 92,
+    leafCount: 180,
+    fogCardCount: 40,
+    emberCount: 128,
+    dustCount: 250,
     enablePostProcessing: true,
     enableNoise: true,
     enableShadows: true,
+    enableForestShadows: false, // Disabled on distant instanced forest to save shadow vertex cost
     anisotropy: 8,
   },
-  // Balanced 60 FPS target for GTX 1650 / 8 GB RAM laptops
-  medium: {
-    tier: 'medium',
+  // Balanced target for GTX 1650 (4 GB VRAM) / 8 GB RAM laptops
+  balanced: {
+    tier: 'balanced',
     dpr: [1, 1.25],
     shadowMapSize: 1024,
-    treeCount: 112,
-    tombstoneCount: 58,
-    rockCount: 64,
-    leafCount: 120,
-    fogCardCount: 30,
-    emberCount: 95,
-    dustCount: 180,
+    treeCount: 108,
+    tombstoneCount: 54,
+    rockCount: 60,
+    leafCount: 115,
+    fogCardCount: 28,
+    emberCount: 86,
+    dustCount: 165,
     enablePostProcessing: true,
     enableNoise: false,
     enableShadows: true,
+    enableForestShadows: false,
     anisotropy: 4,
   },
-  // Smooth low-VRAM / mobile mode
+  // 30+ FPS lightweight mode for lower-powered GPUs & mobile devices
   low: {
     tier: 'low',
     dpr: [0.85, 1.0],
     shadowMapSize: 512,
-    treeCount: 68,
-    tombstoneCount: 36,
-    rockCount: 38,
-    leafCount: 70,
+    treeCount: 64,
+    tombstoneCount: 34,
+    rockCount: 36,
+    leafCount: 68,
     fogCardCount: 18,
-    emberCount: 55,
-    dustCount: 100,
+    emberCount: 52,
+    dustCount: 96,
     enablePostProcessing: false,
     enableNoise: false,
     enableShadows: false,
+    enableForestShadows: false,
     anisotropy: 2,
   },
 };
 
-export function useDeviceTier(override: QualityMode = 'auto'): DeviceProfile {
+export function useDeviceTier(
+  override: QualityMode = 'auto',
+  autoDetectedTier?: QualityTier | null
+): DeviceProfile {
   return useMemo(() => {
     const isMobile =
       typeof window !== 'undefined' &&
@@ -84,16 +91,20 @@ export function useDeviceTier(override: QualityMode = 'auto'): DeviceProfile {
     let tier: QualityTier;
     if (override !== 'auto') {
       tier = override;
+    } else if (autoDetectedTier) {
+      tier = autoDetectedTier;
     } else {
       const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 4 : 4;
-      const mem = typeof navigator !== 'undefined' ? (navigator as { deviceMemory?: number }).deviceMemory || 8 : 8;
+      const mem =
+        typeof navigator !== 'undefined'
+          ? (navigator as { deviceMemory?: number }).deviceMemory || 8
+          : 8;
       if (isMobile || cores <= 4 || mem <= 4) {
         tier = 'low';
       } else if (mem <= 8 || cores <= 8) {
-        // Default 8 GB RAM / GTX 1650 class machines to balanced medium for silky 60 FPS
-        tier = 'medium';
+        tier = 'balanced';
       } else {
-        tier = 'high';
+        tier = 'cinematic';
       }
     }
 
@@ -101,5 +112,5 @@ export function useDeviceTier(override: QualityMode = 'auto'): DeviceProfile {
       ...PRESETS[tier],
       isMobile,
     };
-  }, [override]);
+  }, [override, autoDetectedTier]);
 }

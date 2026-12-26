@@ -45,14 +45,6 @@ export function Atmosphere({
     []
   );
 
-  useEffect(() => {
-    return () => {
-      smokeTex.dispose();
-      glowTex.dispose();
-      dustTex.dispose();
-    };
-  }, [smokeTex, glowTex, dustTex]);
-
   const fogCards = useMemo(() => {
     const rng = createSeededRandom(6619);
     const p = new THREE.Vector3();

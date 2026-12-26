@@ -99,40 +99,45 @@ export function Motorcycle({
       }
     });
 
-    // Refined midnight obsidian-black paint, brushed chrome & rubber PBR response
+    // Share cloned PBR materials by source material instance (108 meshes -> 10 shared materials!)
+    const materialCache = new Map<THREE.Material, THREE.MeshStandardMaterial>();
     let foundLampMat: THREE.MeshStandardMaterial | null = null;
     for (const m of allMeshes) {
       m.castShadow = enableShadows;
       m.receiveShadow = enableShadows;
       const src = Array.isArray(m.material) ? m.material[0] : m.material;
       if (src instanceof THREE.MeshStandardMaterial) {
-        const clonedMat = src.clone();
-        const nm = clonedMat.name || '';
-        if (nm === 'Front_Lamp') {
-          clonedMat.emissive = new THREE.Color(PALETTE.headlight);
-          clonedMat.emissiveIntensity = 0;
-          clonedMat.toneMapped = false;
-          foundLampMat = clonedMat;
-        } else if (nm === 'Glossy_Black' || nm === 'Bike_Tank') {
-          clonedMat.color = new THREE.Color('#0c0d10');
-          clonedMat.roughness = 0.14;
-          clonedMat.metalness = 0.78;
-        } else if (nm === 'Chrome') {
-          clonedMat.color = new THREE.Color('#b8bdc4');
-          clonedMat.metalness = 0.96;
-          clonedMat.roughness = 0.16;
-        } else if (nm === 'SoftBlack' || nm === 'Bike_Seat') {
-          clonedMat.color = new THREE.Color('#131417');
-          clonedMat.roughness = 0.64;
-          clonedMat.metalness = 0.16;
-        } else if (nm === 'Tire_1' || nm === 'Tire_2') {
-          clonedMat.color = new THREE.Color('#18191c');
-          clonedMat.roughness = 0.74;
-          clonedMat.metalness = 0.05;
-        } else if (nm === 'SpeedoMeter') {
-          clonedMat.emissive = new THREE.Color('#c98f4d');
-          clonedMat.emissiveIntensity = 1.25;
-          clonedMat.toneMapped = false;
+        let clonedMat = materialCache.get(src);
+        if (!clonedMat) {
+          clonedMat = src.clone();
+          const nm = clonedMat.name || '';
+          if (nm === 'Front_Lamp') {
+            clonedMat.emissive = new THREE.Color(PALETTE.headlight);
+            clonedMat.emissiveIntensity = 0;
+            clonedMat.toneMapped = false;
+            foundLampMat = clonedMat;
+          } else if (nm === 'Glossy_Black' || nm === 'Bike_Tank') {
+            clonedMat.color = new THREE.Color('#0c0d10');
+            clonedMat.roughness = 0.14;
+            clonedMat.metalness = 0.78;
+          } else if (nm === 'Chrome') {
+            clonedMat.color = new THREE.Color('#b8bdc4');
+            clonedMat.metalness = 0.96;
+            clonedMat.roughness = 0.16;
+          } else if (nm === 'SoftBlack' || nm === 'Bike_Seat') {
+            clonedMat.color = new THREE.Color('#131417');
+            clonedMat.roughness = 0.64;
+            clonedMat.metalness = 0.16;
+          } else if (nm === 'Tire_1' || nm === 'Tire_2') {
+            clonedMat.color = new THREE.Color('#18191c');
+            clonedMat.roughness = 0.74;
+            clonedMat.metalness = 0.05;
+          } else if (nm === 'SpeedoMeter') {
+            clonedMat.emissive = new THREE.Color('#c98f4d');
+            clonedMat.emissiveIntensity = 1.25;
+            clonedMat.toneMapped = false;
+          }
+          materialCache.set(src, clonedMat);
         }
         m.material = clonedMat;
       }
@@ -263,9 +268,6 @@ export function Motorcycle({
     if (headlightRef.current) headlightRef.current.target = headlightTarget;
     return () => {
       beamShaderMat.dispose();
-      smokeTex.dispose();
-      tailHaloTex.dispose();
-      emberTex.dispose();
       trailData.sGeo.dispose();
       trailData.eGeo.dispose();
     };

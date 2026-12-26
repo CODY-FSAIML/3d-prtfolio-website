@@ -254,6 +254,257 @@
   color: rgba(232, 234, 238, 0.85);
 }
 
+/* Opening NOCTURNE title sequence (non-blocking, ivory + obsidian + muted amber) */
+.opening-title-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 18;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: max(4.2rem, 11vh);
+  text-align: center;
+  pointer-events: none;
+  transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s ease;
+}
+
+.opening-title-wrap.is-hidden {
+  opacity: 0;
+  transform: translateY(-10px);
+  pointer-events: none;
+}
+
+.opening-brand {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: clamp(2rem, 6vw, 4.4rem);
+  font-weight: 400;
+  letter-spacing: 0.56em;
+  text-transform: uppercase;
+  padding-left: 0.56em;
+  color: rgba(238, 234, 224, 0.92);
+  text-shadow: 0 4px 36px rgba(0, 0, 0, 0.85);
+  margin-bottom: 0.7rem;
+  animation: titleReveal 2.2s cubic-bezier(0.22, 1, 0.36, 1) 0.4s both;
+}
+
+.opening-subtitle {
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: clamp(0.68rem, 1.4vw, 0.84rem);
+  font-weight: 300;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: rgba(210, 198, 178, 0.68);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.9);
+  margin-bottom: 2.2rem;
+  animation: titleReveal 2.4s cubic-bezier(0.22, 1, 0.36, 1) 0.9s both;
+}
+
+.opening-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  animation: titleReveal 2.2s ease 1.4s both;
+}
+
+.opening-scroll-whisper {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.58rem;
+  letter-spacing: 0.44em;
+  padding-left: 0.44em;
+  text-transform: uppercase;
+  color: rgba(224, 214, 196, 0.6);
+}
+
+.opening-scroll-stem {
+  width: 1px;
+  height: 30px;
+  background: linear-gradient(180deg, rgba(224, 166, 98, 0.72), rgba(224, 166, 98, 0));
+  animation: cuePulse 2.4s ease-in-out infinite;
+}
+
+.skip-intro-btn {
+  position: fixed;
+  top: max(1.35rem, env(safe-area-inset-top));
+  right: max(1.5rem, env(safe-area-inset-right));
+  pointer-events: auto;
+  background: transparent;
+  border: 1px solid rgba(218, 214, 206, 0.16);
+  color: rgba(224, 220, 210, 0.62);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 0.56rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  padding: 0.45rem 0.85rem;
+  cursor: pointer;
+  transition: color 0.3s ease, border-color 0.3s ease;
+}
+
+.skip-intro-btn:hover {
+  color: rgba(244, 240, 232, 0.95);
+  border-color: rgba(218, 152, 82, 0.55);
+}
+
+@keyframes titleReveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Interactive chapter rail ticks */
+.progress-rail {
+  pointer-events: auto;
+}
+
+.rail-tick {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(208, 206, 200, 0.22);
+  cursor: pointer;
+  transition: transform 0.25s ease, background 0.25s ease;
+}
+
+.rail-tick:hover,
+.rail-tick.is-active {
+  background: rgba(222, 150, 78, 0.9);
+  transform: translate(-50%, -50%) scale(1.35);
+}
+
+/* Corner minimal controls (quality preset + audio toggle) */
+.corner-controls {
+  position: fixed;
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  left: max(1.35rem, env(safe-area-inset-left));
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.whisper-btn {
+  background: transparent;
+  border: none;
+  color: rgba(214, 210, 202, 0.42);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 0.56rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  cursor: pointer;
+  padding: 0.32rem 0.22rem;
+  transition: color 0.3s ease;
+}
+
+.whisper-btn:hover,
+.whisper-btn.is-on {
+  color: rgba(228, 172, 108, 0.9);
+}
+
+.whisper-sep {
+  font-size: 0.58rem;
+  color: rgba(186, 184, 178, 0.22);
+}
+
+/* Non-WebGL / Reduced-motion graceful fallback */
+.reduced-shell {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1.5rem;
+  background: radial-gradient(circle at 50% 18%, #151921 0%, #030406 68%);
+  color: #e6e2da;
+}
+
+.reduced-inner {
+  max-width: 520px;
+  width: 100%;
+  text-align: center;
+}
+
+.reduced-eyebrow {
+  font-size: 0.62rem;
+  letter-spacing: 0.38em;
+  text-transform: uppercase;
+  color: rgba(216, 152, 84, 0.72);
+}
+
+.reduced-title {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: clamp(2.2rem, 6vw, 3.6rem);
+  font-weight: 400;
+  letter-spacing: 0.44em;
+  padding-left: 0.44em;
+  text-transform: uppercase;
+  margin: 0.8rem 0 0.5rem;
+}
+
+.reduced-sub {
+  font-size: 0.78rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(216, 212, 202, 0.62);
+  margin-bottom: 2rem;
+}
+
+.reduced-note {
+  font-size: 0.82rem;
+  line-height: 1.65;
+  color: rgba(190, 194, 202, 0.72);
+  margin-bottom: 2rem;
+}
+
+.reduced-chapters {
+  list-style: none;
+  display: grid;
+  gap: 0.85rem;
+  margin-bottom: 2.2rem;
+  border-top: 1px solid rgba(218, 214, 206, 0.12);
+  padding-top: 1.6rem;
+}
+
+.reduced-chapters li {
+  display: flex;
+  justify-content: center;
+  gap: 0.8rem;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.76rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
+.reduced-roman {
+  color: rgba(218, 150, 82, 0.78);
+}
+
+.reduced-enter-btn {
+  background: transparent;
+  border: 1px solid rgba(218, 152, 82, 0.48);
+  color: #eeeae0;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.66rem;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  padding: 0.75rem 1.8rem;
+  cursor: pointer;
+  transition: background 0.3s ease;
+}
+
+.reduced-enter-btn:hover {
+  background: rgba(218, 152, 82, 0.12);
+}
+
 /* Error boundary fallback */
 .error-fallback {
   position: fixed;

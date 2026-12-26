@@ -20,6 +20,9 @@ interface WallLanternProps {
  * Scaled from its native ~48.38 unit height to ~1.25m by default, with warm
  * flickering amber flame glow that catches selective bloom.
  */
+// Shared singleton material keeps all mounted lanterns in one shader state
+let _sharedLanternMat: THREE.MeshStandardMaterial | null = null;
+
 export function WallLantern({
   position,
   rotation = [0, 0, 0],
@@ -45,25 +48,27 @@ export function WallLantern({
       if (obj instanceof THREE.Mesh) {
         obj.castShadow = false;
         obj.receiveShadow = false;
-        const srcMat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
-        if (srcMat instanceof THREE.MeshStandardMaterial) {
-          const m = srcMat.clone();
-          m.metalness = Math.max(m.metalness, 0.65);
-          m.roughness = Math.min(m.roughness, 0.58);
-          m.emissive = new THREE.Color(PALETTE.lanternFlame);
-          m.emissiveIntensity = 2.6;
-          m.toneMapped = false;
-          obj.material = m;
+        if (!_sharedLanternMat) {
+          const srcMat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+          if (srcMat instanceof THREE.MeshStandardMaterial) {
+            const m = srcMat.clone();
+            m.metalness = Math.max(m.metalness, 0.65);
+            m.roughness = Math.min(m.roughness, 0.58);
+            m.emissive = new THREE.Color(PALETTE.lanternFlame);
+            m.emissiveIntensity = 2.6;
+            m.toneMapped = false;
+            _sharedLanternMat = m;
+          }
         }
+        if (_sharedLanternMat) obj.material = _sharedLanternMat;
       }
     });
     return clone;
   }, [scene]);
 
   useEffect(() => {
-    return () => {
-      glowTex.dispose();
-    };
+    // Shared textures & material persist for scene lifetime (prevents re-upload stalls)
+    return () => {};
   }, [glowTex]);
 
   useFrame(({ clock }) => {

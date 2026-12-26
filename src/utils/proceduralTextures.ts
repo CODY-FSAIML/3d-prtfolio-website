@@ -25,10 +25,11 @@ function configureTexture(
   return tex;
 }
 
-/**
- * Obsidian-ash wet gothic cobblestone road with realistic rain puddle specular streaks.
- * Neutral desaturated slate tone so moonlight is crisp silver and lanterns glow rich amber.
- */
+// Singleton caches prevent duplicate canvas allocations across repeated landmarks & lanterns
+const _stoneCache = new Map<string, ProceduralPBRSet>();
+let _smokeTexCache: THREE.CanvasTexture | null = null;
+const _glowCache = new Map<string, THREE.CanvasTexture>();
+
 export function createWetRoadTextures(): ProceduralPBRSet {
   const size = 512;
   const rng = createSeededRandom(104729);
@@ -85,14 +86,13 @@ export function createWetRoadTextures(): ProceduralPBRSet {
     }
   }
 
-  for (let i = 0; i < 4800; i++) {
+  for (let i = 0; i < 4200; i++) {
     const gx = rng() * size;
     const gy = rng() * size;
     cCtx.fillStyle = rng() > 0.5 ? 'rgba(255,255,255,0.032)' : 'rgba(0,0,0,0.11)';
     cCtx.fillRect(gx, gy, 2, 2);
   }
 
-  // Glossy wet rain puddles reflecting moonlight, amber lanterns & subtle crimson tail
   for (let i = 0; i < 8; i++) {
     const px = 85 + rng() * (size - 170);
     const py = rng() * size;
@@ -116,7 +116,6 @@ export function createWetRoadTextures(): ProceduralPBRSet {
     cCtx.fill();
   }
 
-  // Damp ash-mud edges blending seamlessly into cemetery terrain
   const edgeGradL = cCtx.createLinearGradient(0, 0, size * 0.16, 0);
   edgeGradL.addColorStop(0, 'rgba(14, 16, 15, 0.94)');
   edgeGradL.addColorStop(1, 'rgba(14, 16, 15, 0)');
@@ -145,9 +144,6 @@ export function createWetRoadTextures(): ProceduralPBRSet {
   };
 }
 
-/**
- * Desaturated dark ash soil, dead moss, and wet stone grit.
- */
 export function createCemeteryGroundTextures(): ProceduralPBRSet {
   const size = 512;
   const rng = createSeededRandom(31337);
@@ -169,7 +165,7 @@ export function createCemeteryGroundTextures(): ProceduralPBRSet {
   bCtx.fillStyle = '#707070';
   bCtx.fillRect(0, 0, size, size);
 
-  for (let i = 0; i < 460; i++) {
+  for (let i = 0; i < 420; i++) {
     const x = rng() * size;
     const y = rng() * size;
     const r = 12 + rng() * 44;
@@ -198,7 +194,7 @@ export function createCemeteryGroundTextures(): ProceduralPBRSet {
     bCtx.fill();
   }
 
-  for (let i = 0; i < 6200; i++) {
+  for (let i = 0; i < 5400; i++) {
     const x = rng() * size;
     const y = rng() * size;
     const s = 1 + rng() * 2.2;
@@ -225,10 +221,14 @@ export function createCemeteryGroundTextures(): ProceduralPBRSet {
 }
 
 /**
- * Weathered ashlar gothic masonry texture for gate piers, ruined bridge arches,
- * monument dais, and mausoleum terrace.
+ * Shared singleton ashlar stone PBR textures — eliminates 5x duplicate canvas sets
+ * across gate piers, bridge arches, monument dais, mausoleum, and Architect altar.
  */
 export function createGothicStoneTextures(repeatX = 2, repeatY = 4): ProceduralPBRSet {
+  const key = `${repeatX}x${repeatY}`;
+  const cached = _stoneCache.get(key);
+  if (cached) return cached;
+
   const size = 512;
   const rng = createSeededRandom(8191);
 
@@ -275,7 +275,7 @@ export function createGothicStoneTextures(repeatX = 2, repeatY = 4): ProceduralP
     }
   }
 
-  for (let i = 0; i < 95; i++) {
+  for (let i = 0; i < 90; i++) {
     const x = rng() * size;
     const y = rng() * size * 0.35;
     const h = 90 + rng() * 260;
@@ -290,22 +290,19 @@ export function createGothicStoneTextures(repeatX = 2, repeatY = 4): ProceduralP
   const roughnessMap = configureTexture(roughCanvas, repeatX, repeatY, false, 4);
   const bumpMap = configureTexture(bumpCanvas, repeatX, repeatY, false, 4);
 
-  return {
+  const set: ProceduralPBRSet = {
     map,
     roughnessMap,
     bumpMap,
-    dispose: () => {
-      map.dispose();
-      roughnessMap.dispose();
-      bumpMap.dispose();
-    },
+    // Cached singleton — kept alive for scene lifetime to prevent re-uploads
+    dispose: () => {},
   };
+  _stoneCache.set(key, set);
+  return set;
 }
 
-/**
- * Neutral desaturated smoke / mist puff sprite texture (zero blue cast).
- */
 export function createSoftSmokeTexture(): THREE.CanvasTexture {
+  if (_smokeTexCache) return _smokeTexCache;
   const size = 256;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
@@ -332,6 +329,7 @@ export function createSoftSmokeTexture(): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
+  _smokeTexCache = tex;
   return tex;
 }
 
@@ -339,6 +337,10 @@ export function createGlowDiscTexture(
   innerColor = '#ffffff',
   outerColor = 'rgba(255,255,255,0)'
 ): THREE.CanvasTexture {
+  const key = `${innerColor}|${outerColor}`;
+  const cached = _glowCache.get(key);
+  if (cached) return cached;
+
   const size = 128;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
@@ -352,5 +354,6 @@ export function createGlowDiscTexture(
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
+  _glowCache.set(key, tex);
   return tex;
 }
