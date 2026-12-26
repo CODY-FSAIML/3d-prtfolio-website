@@ -1,3 +1,5 @@
+import { frames, projectIds } from './inscriptionFrames';
+import { MONUMENT_RANGES } from './monuments/monumentState';
 import { useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -154,6 +156,34 @@ export function CameraRig({
       _targetLook.lerp(_worldTarget, blendW);
     }
 
+    // Forest inscriptions share a landmark with the shot, never the camera.
+    if (p > .116 && p < .28) {
+      if (p < .184) {
+        _worldTarget.set(11, 1.65, -39);
+        _targetLook.lerp(_worldTarget, smoothstep(.116,.14,p) * (1-smoothstep(.174,.184,p)));
+      } else if (p < .22) {
+        _worldTarget.set(-3, 1.55, -51);
+        _targetLook.lerp(_worldTarget, smoothstep(.184,.196,p) * (1-smoothstep(.209,.22,p)));
+      } else {
+        _worldTarget.set(-17, 1.25, -52);
+        _targetLook.lerp(_worldTarget, smoothstep(.22,.237,p) * (1-smoothstep(.256,.28,p)));
+      }
+    }
+    // Ease only the aim into the authored reading shot. Keep the travelling rig.
+    for (const id of projectIds) {
+      const r = MONUMENT_RANGES[id];
+      if (p < r.manifest || p > r.close) continue;
+      const focus = smoothstep(r.manifest, r.exploreStart, p) *
+        (1 - smoothstep(r.exploreEnd + .005, r.close, p));
+      const { origin, yaw, scale } = frames[id];
+      _worldTarget.copy(origin);
+      if (camera instanceof THREE.PerspectiveCamera && camera.aspect >= 1.15) {
+        _worldTarget.x -= Math.cos(yaw) * scale * 1.5;
+        _worldTarget.z += Math.sin(yaw) * scale * 1.5;
+      }
+      _targetLook.lerp(_worldTarget, focus);
+      break;
+    }
     _lookMatrix.lookAt(_targetPos, _targetLook, _up);
     _targetQuat.setFromRotationMatrix(_lookMatrix);
 

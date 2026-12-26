@@ -248,7 +248,7 @@ export const Experience = memo(function Experience({ profile, onDprChange, scrol
         <ArchitectAltar scrollStateRef={scrollStateRef} enableShadows={false} />
         <AvenueLanternPosts scrollStateRef={scrollStateRef} />
         <GhostSilhouettes scrollStateRef={scrollStateRef} />
-        <WorldPngTypography scrollStateRef={scrollStateRef} isMobile={profile.isMobile} />
+        <WorldPngTypography scrollStateRef={scrollStateRef} />
         <Motorcycle
           scrollStateRef={scrollStateRef}
           bikeWorldPoseRef={bikeWorldPoseRef}
