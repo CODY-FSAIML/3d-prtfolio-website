@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { MODEL_PATHS, PALETTE, WORLD } from '../config/sceneConfig';
+import { getModelPath, PALETTE, WORLD } from '../config/sceneConfig';
 import { createGlowDiscTexture, createGothicStoneTextures, createSoftSmokeTexture } from '../utils/proceduralTextures';
 import { createSeededRandom } from '../utils/seededRandom';
 import type { ScrollStateRef } from '../hooks/useScrollTimeline';
@@ -25,7 +25,7 @@ interface MausoleumProps {
  *   node highlights.
  */
 export function Mausoleum({ scrollStateRef, enableShadows, lowQuality }: MausoleumProps) {
-  const { scene } = useGLTF(MODEL_PATHS.mausoleum);
+  const { scene } = useGLTF(getModelPath('mausoleum', lowQuality));
   const groupRef = useRef<THREE.Group>(null);
   const doorLeftRef = useRef<THREE.Group>(null);
   const doorRightRef = useRef<THREE.Group>(null);
@@ -322,8 +322,8 @@ export function Mausoleum({ scrollStateRef, enableShadows, lowQuality }: Mausole
 
       <Brazier x={-6.0} lightRef={brazierLeftRef} flameRef={flameLeftRef} />
       <Brazier x={6.0} lightRef={brazierRightRef} flameRef={flameRightRef} />
-      <WallLantern position={[-6.8, 4.9, 5.2]} rotation={[0, Math.PI, 0]} scale={0.032} flickerOffset={0.7} />
-      <WallLantern position={[6.8, 4.9, 5.2]} rotation={[0, Math.PI, 0]} scale={0.032} flickerOffset={2.2} />
+      <WallLantern position={[-6.8, 4.9, 5.2]} rotation={[0, Math.PI, 0]} scale={0.032} lowQuality={lowQuality} flickerOffset={0.7} />
+      <WallLantern position={[6.8, 4.9, 5.2]} rotation={[0, Math.PI, 0]} scale={0.032} lowQuality={lowQuality} flickerOffset={2.2} />
     </group>
   );
 }

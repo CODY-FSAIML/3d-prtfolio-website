@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { MODEL_PATHS, TIMELINE, WORLD } from '../config/sceneConfig';
+import { getModelPath, TIMELINE, WORLD } from '../config/sceneConfig';
 import { buildHingedIronGate } from '../utils/gateSplitter';
 import { createGothicStoneTextures } from '../utils/proceduralTextures';
 import { smoothstep } from '../utils/seededRandom';
@@ -12,10 +12,11 @@ import { WallLantern } from './Lanterns';
 interface IronGateProps {
   scrollStateRef: React.MutableRefObject<ScrollStateRef>;
   enableShadows: boolean;
+  lowQuality: boolean;
 }
 
-export function IronGate({ scrollStateRef, enableShadows }: IronGateProps) {
-  const { scene } = useGLTF(MODEL_PATHS.gate);
+export function IronGate({ scrollStateRef, enableShadows, lowQuality }: IronGateProps) {
+  const { scene } = useGLTF(getModelPath('gate', lowQuality));
   const groupRef = useRef<THREE.Group>(null);
   const leftPivotRef = useRef<THREE.Group>(null);
   const rightPivotRef = useRef<THREE.Group>(null);
@@ -90,7 +91,8 @@ export function IronGate({ scrollStateRef, enableShadows }: IronGateProps) {
         position={[0, 4.35, 0.85]}
         rotation={[0, Math.PI, 0]}
         scale={0.028}
-        withLight
+        withLight={!lowQuality}
+        lowQuality={lowQuality}
         lightIntensity={26}
         lightDistance={22}
         flickerOffset={side === 'left' ? 0.3 : 2.9}
@@ -100,6 +102,7 @@ export function IronGate({ scrollStateRef, enableShadows }: IronGateProps) {
         rotation={[0, 0, 0]}
         scale={0.026}
         withLight={false}
+        lowQuality={lowQuality}
         flickerOffset={side === 'left' ? 1.4 : 4.2}
       />
     </group>

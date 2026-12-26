@@ -12,6 +12,21 @@ export const MODEL_PATHS = {
   tombstone: '/models/optimized/shelby_tombstone.glb',
 } as const;
 
+export const MODEL_PATHS_LOW = {
+  gate: '/models/low/big_iron_gate.glb',
+  motorcycle: '/models/low/cafe_racer_motorcycle.glb',
+  deadTree: '/models/low/dead_tree.glb',
+  mausoleum: '/models/low/mausoleum.glb',
+  lantern: '/models/low/medieval_wall-mounted_lantern.glb',
+  tombstone: '/models/low/shelby_tombstone.glb',
+} as const;
+
+export type ModelKey = keyof typeof MODEL_PATHS;
+
+export function getModelPath(key: ModelKey, lowMode: boolean): string {
+  return lowMode ? MODEL_PATHS_LOW[key] : MODEL_PATHS[key];
+}
+
 /**
  * Refined dark-fantasy cinematic palette:
  * Obsidian black · Desaturated midnight slate · Ash grey · Ivory · Muted amber · Restrained crimson · Muted gold.

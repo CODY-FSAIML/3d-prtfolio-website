@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { MODEL_PATHS, PALETTE } from '../config/sceneConfig';
+import { getModelPath, PALETTE } from '../config/sceneConfig';
 import { createGlowDiscTexture } from '../utils/proceduralTextures';
 
 interface WallLanternProps {
@@ -10,6 +10,7 @@ interface WallLanternProps {
   rotation?: [number, number, number];
   scale?: number;
   withLight?: boolean;
+  lowQuality?: boolean;
   lightIntensity?: number;
   lightDistance?: number;
   flickerOffset?: number;
@@ -28,11 +29,12 @@ export function WallLantern({
   rotation = [0, 0, 0],
   scale = 0.026,
   withLight = false,
+  lowQuality = false,
   lightIntensity = 18,
   lightDistance = 16,
   flickerOffset = 0,
 }: WallLanternProps) {
-  const { scene } = useGLTF(MODEL_PATHS.lantern);
+  const { scene } = useGLTF(getModelPath('lantern', lowQuality));
   const lightRef = useRef<THREE.PointLight>(null);
   const coreRef = useRef<THREE.Mesh>(null);
   const haloRef = useRef<THREE.Sprite>(null);

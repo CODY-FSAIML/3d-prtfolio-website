@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
-import { MODEL_PATHS, WORLD } from '../config/sceneConfig';
+import { getModelPath, WORLD } from '../config/sceneConfig';
 import { getRoadProximity, getTerrainHeight, isInRavine } from '../utils/terrainMath';
 import { createSeededRandom } from '../utils/seededRandom';
 
 interface TombstonesProps {
   count: number;
   enableShadows: boolean;
+  lowQuality: boolean;
 }
 
 function mergeTombstoneGeometries(root: THREE.Object3D): {
@@ -76,8 +77,8 @@ function mergeTombstoneGeometries(root: THREE.Object3D): {
  * Instanced weathered gothic tombstones and leaning stone crosses placed naturally
  * across Chapters I–III and V (skipping the deep bridge ravine and ritual clearings).
  */
-export function Tombstones({ count, enableShadows }: TombstonesProps) {
-  const { scene } = useGLTF(MODEL_PATHS.tombstone);
+export function Tombstones({ count, enableShadows, lowQuality }: TombstonesProps) {
+  const { scene } = useGLTF(getModelPath('tombstone', lowQuality));
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const crossRef = useRef<THREE.InstancedMesh>(null);
 

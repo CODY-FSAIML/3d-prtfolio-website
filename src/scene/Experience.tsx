@@ -2,7 +2,7 @@ import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { Environment, Lightformer, useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { MODEL_PATHS, PALETTE, ROAD_CURVE, WORLD } from '../config/sceneConfig';
+import { MODEL_PATHS_LOW, PALETTE, ROAD_CURVE, WORLD } from '../config/sceneConfig';
 import { getTerrainHeight, isInRavine } from '../utils/terrainMath';
 import { smoothstep } from '../utils/seededRandom';
 import type { DeviceProfile, QualityTier } from '../hooks/useDeviceTier';
@@ -31,7 +31,8 @@ import { CameraRig } from './CameraRig';
 import { PostEffects } from './PostEffects';
 import { WallLantern } from './Lanterns';
 
-Object.values(MODEL_PATHS).forEach((url) => useGLTF.preload(url));
+// Preload only ultra-light LOW-LOD models on startup so initial download stays < 7 MB
+Object.values(MODEL_PATHS_LOW).forEach((url) => useGLTF.preload(url));
 
 interface ExperienceProps {
   profile: DeviceProfile;
@@ -140,6 +141,7 @@ function AvenueLanternPosts({
             rotation={[0, 0, 0]}
             scale={0.023}
             withLight={false}
+            lowQuality={false}
             flickerOffset={post.flicker}
           />
           <pointLight
@@ -179,12 +181,14 @@ export function Experience({
       <color attach="background" args={[PALETTE.skyZenith]} />
       <fogExp2 attach="fog" args={[PALETTE.fogColor, 0.0128]} />
 
-      <Environment resolution={128} frames={1} environmentIntensity={0.42}>
-        <Lightformer form="circle" intensity={2.9} color="#dedad2" position={[0, 20, -60]} scale={22} />
-        <Lightformer form="ring" intensity={0.78} color="#5e636b" position={[0, 26, 0]} rotation={[Math.PI / 2, 0, 0]} scale={34} />
-        <Lightformer form="rect" intensity={0.72} color="#e09048" position={[-14, 5, 0]} rotation={[0, Math.PI / 2, 0]} scale={[12, 4, 1]} />
-        <Lightformer form="rect" intensity={0.72} color="#e09048" position={[14, 5, 0]} rotation={[0, -Math.PI / 2, 0]} scale={[12, 4, 1]} />
-      </Environment>
+      {profile.enableEnvironment && (
+        <Environment resolution={128} frames={1} environmentIntensity={0.42}>
+          <Lightformer form="circle" intensity={2.9} color="#dedad2" position={[0, 20, -60]} scale={22} />
+          <Lightformer form="ring" intensity={0.78} color="#5e636b" position={[0, 26, 0]} rotation={[Math.PI / 2, 0, 0]} scale={34} />
+          <Lightformer form="rect" intensity={0.72} color="#e09048" position={[-14, 5, 0]} rotation={[0, Math.PI / 2, 0]} scale={[12, 4, 1]} />
+          <Lightformer form="rect" intensity={0.72} color="#e09048" position={[14, 5, 0]} rotation={[0, -Math.PI / 2, 0]} scale={[12, 4, 1]} />
+        </Environment>
+      )}
 
       <hemisphereLight args={['#464c56', '#0d0e11', 0.56]} />
 
@@ -205,7 +209,7 @@ export function Experience({
       />
 
       <directionalLight position={[-18, 18, 52]} intensity={0.42} color="#686f7a" />
-      <DistantLightning onFlash={onLightningFlash} />
+      {profile.enableLightning && <DistantLightning onFlash={onLightningFlash} />}
       <PerformanceProbe
         tier={profile.tier}
         isAutoMode={isAutoMode}
@@ -222,19 +226,21 @@ export function Experience({
           anisotropy={profile.anisotropy}
           enableShadows={profile.enableShadows}
         />
-        <EnergyVeins scrollStateRef={scrollStateRef} />
+        {profile.enableEnergyVeins && <EnergyVeins scrollStateRef={scrollStateRef} />}
         <IronGate
           scrollStateRef={scrollStateRef}
           enableShadows={profile.enableShadows}
+          lowQuality={profile.useLowLodModels}
         />
-        {/* Disable shadow casting on distant instanced forest to cut shadow vertex pass heavily */}
         <DeadForest
           count={profile.treeCount}
           enableShadows={profile.enableForestShadows}
+          lowQuality={profile.useLowLodModels}
         />
         <Tombstones
           count={profile.tombstoneCount}
           enableShadows={false}
+          lowQuality={profile.useLowLodModels}
         />
         <EnvironmentalDebris
           rockCount={profile.rockCount}

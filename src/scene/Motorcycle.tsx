@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { MODEL_PATHS, PALETTE, ROAD_CURVE, ROAD_LENGTH, TIMELINE } from '../config/sceneConfig';
+import { getModelPath, PALETTE, ROAD_CURVE, ROAD_LENGTH, TIMELINE } from '../config/sceneConfig';
 import { createGlowDiscTexture, createSoftSmokeTexture } from '../utils/proceduralTextures';
 import { damp, smoothstep } from '../utils/seededRandom';
 import type { ScrollStateRef } from '../hooks/useScrollTimeline';
@@ -38,7 +38,7 @@ export function Motorcycle({
   enableHeadlightShadow,
   lowQuality,
 }: MotorcycleProps) {
-  const { scene } = useGLTF(MODEL_PATHS.motorcycle);
+  const { scene } = useGLTF(getModelPath('motorcycle', lowQuality));
   const rootRef = useRef<THREE.Group>(null);
   const leanRef = useRef<THREE.Group>(null);
   const headlightRef = useRef<THREE.SpotLight>(null);
@@ -290,6 +290,7 @@ export function Motorcycle({
   const _lookTarget = useMemo(() => new THREE.Vector3(), []);
 
   useFrame(({ clock }, dt) => {
+    const clampedDt = Math.min(dt, 0.05);
     const state = scrollStateRef.current;
     const t = clock.getElapsedTime();
 
@@ -320,7 +321,7 @@ export function Motorcycle({
     const turnCross = _tan.x * _tanAhead.z - _tan.z * _tanAhead.x;
     const speedMag = Math.min(1.8, Math.abs(state.velocity) * 32 + 0.25);
     const targetBank = THREE.MathUtils.clamp(turnCross * 2.2 * speedMag, -0.24, 0.24);
-    currentBankRef.current = damp(currentBankRef.current, targetBank, 5.5, dt);
+    currentBankRef.current = damp(currentBankRef.current, targetBank, 5.5, clampedDt);
 
     const du = u - prevURef.current;
     prevURef.current = u;

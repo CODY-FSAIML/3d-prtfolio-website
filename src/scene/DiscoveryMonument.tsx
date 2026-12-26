@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { MODEL_PATHS, PALETTE, WORLD } from '../config/sceneConfig';
+import { getModelPath, PALETTE, WORLD } from '../config/sceneConfig';
 import { createGothicStoneTextures, createGlowDiscTexture } from '../utils/proceduralTextures';
 import { createSeededRandom } from '../utils/seededRandom';
 import type { ScrollStateRef } from '../hooks/useScrollTimeline';
@@ -25,7 +25,7 @@ export function DiscoveryMonument({
   enableShadows,
   lowQuality,
 }: DiscoveryMonumentProps) {
-  const { scene } = useGLTF(MODEL_PATHS.tombstone);
+  const { scene } = useGLTF(getModelPath('tombstone', lowQuality));
   const groupRef = useRef<THREE.Group>(null);
   const lidRef = useRef<THREE.Group>(null);
   const orbitRef = useRef<THREE.Group>(null);

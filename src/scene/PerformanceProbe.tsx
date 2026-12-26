@@ -12,6 +12,7 @@ export interface RSPerfSnapshot {
   triangles: number;
   geometries: number;
   textures: number;
+  jsHeapMB: number | null;
   dpr: number;
   tier: QualityTier;
 }
@@ -96,6 +97,12 @@ export function PerformanceProbe({
     const low1Fps = Math.max(1, Math.round(1000 / Math.max(1, p99Ms)));
 
     const info = gl.info;
+    const perfMem = (performance as unknown as { memory?: { usedJSHeapSize?: number } }).memory;
+    const jsHeapMB =
+      perfMem && typeof perfMem.usedJSHeapSize === 'number'
+        ? +(perfMem.usedJSHeapSize / 1048576).toFixed(1)
+        : null;
+
     window.__RS_PERF__ = {
       avgFps,
       low1Fps,
@@ -106,6 +113,7 @@ export function PerformanceProbe({
       triangles: info.render.triangles,
       geometries: info.memory.geometries,
       textures: info.memory.textures,
+      jsHeapMB,
       dpr: +s.currentDpr.toFixed(2),
       tier,
     };

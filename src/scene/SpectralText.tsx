@@ -74,6 +74,7 @@ export function SpectralInscription({
   const textRef = useRef<any>(null);
   const sparkRef = useRef<THREE.Sprite>(null);
   const wispRef = useRef<THREE.Sprite>(null);
+  const prevStateRef = useRef<{ p: number; settled: boolean }>({ p: -1, settled: false });
 
   const estHalfW = useMemo(() => {
     if (halfWidth) return halfWidth;
@@ -96,11 +97,27 @@ export function SpectralInscription({
 
     const visible = p >= rIn - 0.015 && p <= rOut + 0.015;
     if (groupRef.current) groupRef.current.visible = visible;
-    if (!visible) return;
+    if (!visible) {
+      prevStateRef.current.settled = false;
+      return;
+    }
 
-    const t = clock.getElapsedTime();
     const reveal = smoothstep(rIn, rFull, p);
     const fadeOut = 1 - smoothstep(rHoldEnd, rOut, p);
+    const isSettled = reveal >= 0.999 && fadeOut >= 0.999;
+
+    // Skip per-frame uniform/sprite work once inscription has fully manifested and is holding steady
+    if (isSettled && prevStateRef.current.settled) {
+      return;
+    }
+    if (Math.abs(p - prevStateRef.current.p) < 0.0004 && isSettled) {
+      prevStateRef.current.settled = true;
+      return;
+    }
+    prevStateRef.current.p = p;
+    prevStateRef.current.settled = isSettled;
+
+    const t = clock.getElapsedTime();
     const opacity = smoothstep(rIn, rIn + (rFull - rIn) * 0.35, p) * fadeOut;
 
     const tm = textRef.current;
@@ -155,8 +172,6 @@ export function SpectralInscription({
         fillOpacity={0}
         clipRect={[-estHalfW - 0.6, -fontSize * 3.5, estHalfW + 0.6, fontSize * 3.5]}
         depthOffset={-1}
-        material-fog={true}
-        material-toneMapped={true}
       >
         {text}
       </Text>

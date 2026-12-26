@@ -2,13 +2,14 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { MODEL_PATHS, WORLD } from '../config/sceneConfig';
+import { getModelPath, WORLD } from '../config/sceneConfig';
 import { getRoadProximity, getTerrainHeight, isInRavine } from '../utils/terrainMath';
 import { createSeededRandom } from '../utils/seededRandom';
 
 interface DeadForestProps {
   count: number;
   enableShadows: boolean;
+  lowQuality: boolean;
 }
 
 /**
@@ -16,8 +17,8 @@ interface DeadForestProps {
  * Respects road clearance, deep bridge ravine, Discovery Monument clearing, Mausoleum
  * terrace, and Architect cliff overlook sightlines.
  */
-export function DeadForest({ count, enableShadows }: DeadForestProps) {
-  const { scene } = useGLTF(MODEL_PATHS.deadTree);
+export function DeadForest({ count, enableShadows, lowQuality }: DeadForestProps) {
+  const { scene } = useGLTF(getModelPath('deadTree', lowQuality));
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const windShaderRef = useRef<{ value: number } | null>(null);
 

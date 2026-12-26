@@ -1298,6 +1298,55 @@
   }
 }
 
+/* Unboxed restrained floating spatial project controls (replaces static left sidebar) */
+.spatial-project-bar {
+  position: fixed;
+  bottom: max(2.15rem, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 26;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem 0.75rem;
+  max-width: calc(100vw - 2.4rem);
+  padding: 0.35rem 0.5rem;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.96);
+  animation: chapterFade 0.7s ease both;
+}
+
+.spatial-action-link {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid transparent;
+  color: rgba(232, 228, 218, 0.78);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 0.62rem;
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  padding: 0.2rem 0.05rem;
+  transition: color 0.25s ease, border-color 0.25s ease;
+}
+
+.spatial-action-link.is-accent {
+  color: var(--proj-accent, #d9944e);
+}
+
+.spatial-action-link:hover {
+  color: #ffffff;
+  border-bottom-color: var(--proj-accent, #d9944e);
+}
+
+.spatial-sep {
+  color: rgba(206, 202, 194, 0.32);
+  font-size: 0.7rem;
+  user-select: none;
+}
+
 /* Error boundary fallback */
 .error-fallback {
   position: fixed;

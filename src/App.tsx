@@ -9,6 +9,7 @@ import { FinalIdentityReveal } from './components/FinalIdentityReveal';
 import { IdentityBeat } from './components/IdentityBeat';
 import { LoadingScreen } from './components/LoadingScreen';
 import { OpeningTitle } from './components/OpeningTitle';
+import { ProjectBar } from './components/ProjectBar';
 import { ProjectOverlay } from './components/ProjectOverlay';
 import { QuickNav } from './components/QuickNav';
 import { ReducedExperience } from './components/ReducedExperience';
@@ -53,6 +54,15 @@ export function App() {
   const [activeChapterIdx, setActiveChapterIdx] = useState(0);
   const [uiProgress, setUiProgress] = useState(0);
   const [modalProject, setModalProject] = useState<ProjectSpec | null>(null);
+  const [tabHidden, setTabHidden] = useState(
+    typeof document !== 'undefined' ? document.hidden : false
+  );
+
+  useEffect(() => {
+    const onVis = () => setTabHidden(document.hidden);
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
 
   const handleReady = useCallback(() => setSceneReady(true), []);
   const handleScrolledChange = useCallback((scrolled: boolean) => setHasScrolled(scrolled), []);
@@ -148,6 +158,7 @@ export function App() {
           </div>
         ) : (
           <Canvas
+            frameloop={tabHidden ? 'never' : 'always'}
             shadows={profile.enableShadows}
             dpr={resolvedDpr}
             camera={{
@@ -221,11 +232,12 @@ export function App() {
         <IdentityBeat progress={uiProgress} />
       )}
 
-      {/* Scroll-driven active project editorial reveal */}
+      {/* Unboxed floating spatial controls beneath 3D world-space inscriptions */}
       {activeScrollProject && (
-        <ProjectOverlay
+        <ProjectBar
           key={activeScrollProject.id}
           project={activeScrollProject}
+          onExplore={(proj) => setModalProject(proj)}
           onContinue={(nextP) => jumpToProgress(nextP)}
         />
       )}

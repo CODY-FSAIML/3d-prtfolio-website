@@ -91,17 +91,18 @@ export function CameraRig({
   const _worldTarget = useMemo(() => new THREE.Vector3(), []);
 
   useFrame(({ pointer }, dt) => {
+    const clampedDt = Math.min(dt, 0.05);
     const state = scrollStateRef.current;
     const pose = bikeWorldPoseRef.current;
 
     const prevSmooth = state.smoothProgress;
-    state.smoothProgress = damp(state.smoothProgress, state.targetProgress, 4.2, dt);
-    state.velocity = (state.smoothProgress - prevSmooth) / Math.max(dt, 0.001);
+    state.smoothProgress = damp(state.smoothProgress, state.targetProgress, 4.2, clampedDt);
+    state.velocity = (state.smoothProgress - prevSmooth) / Math.max(clampedDt, 0.001);
 
     const p = state.smoothProgress;
     const swayScale = isMobile ? 0.08 : 0.26;
-    pointerRef.current.x = damp(pointerRef.current.x, pointer.x * swayScale, 2.4, dt);
-    pointerRef.current.y = damp(pointerRef.current.y, pointer.y * swayScale * 0.45, 2.4, dt);
+    pointerRef.current.x = damp(pointerRef.current.x, pointer.x * swayScale, 2.4, clampedDt);
+    pointerRef.current.y = damp(pointerRef.current.y, pointer.y * swayScale * 0.45, 2.4, clampedDt);
 
     let idx = 0;
     for (let i = 0; i < SHOTS.length - 1; i++) {
@@ -162,11 +163,11 @@ export function CameraRig({
       initializedRef.current = true;
     } else {
       const posLambda = 4.6;
-      currentPosRef.current.x = damp(currentPosRef.current.x, _targetPos.x, posLambda, dt);
-      currentPosRef.current.y = damp(currentPosRef.current.y, _targetPos.y, posLambda, dt);
-      currentPosRef.current.z = damp(currentPosRef.current.z, _targetPos.z, posLambda, dt);
+      currentPosRef.current.x = damp(currentPosRef.current.x, _targetPos.x, posLambda, clampedDt);
+      currentPosRef.current.y = damp(currentPosRef.current.y, _targetPos.y, posLambda, clampedDt);
+      currentPosRef.current.z = damp(currentPosRef.current.z, _targetPos.z, posLambda, clampedDt);
 
-      const slerpAlpha = 1 - Math.exp(-5.0 * Math.min(dt, 0.1));
+      const slerpAlpha = 1 - Math.exp(-5.0 * clampedDt);
       currentQuatRef.current.slerp(_targetQuat, slerpAlpha);
     }
 
@@ -176,7 +177,7 @@ export function CameraRig({
     if (camera instanceof THREE.PerspectiveCamera) {
       const baseFov = THREE.MathUtils.lerp(a.fov, b.fov, t) + (isMobile ? 6 : 0);
       const speedFov = Math.min(4.6, Math.abs(state.velocity) * 24);
-      const nextFov = damp(camera.fov, baseFov + speedFov, 4.0, dt);
+      const nextFov = damp(camera.fov, baseFov + speedFov, 4.0, clampedDt);
       if (Math.abs(nextFov - camera.fov) > 0.015) {
         camera.fov = nextFov;
         camera.updateProjectionMatrix();

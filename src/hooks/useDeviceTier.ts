@@ -19,63 +19,87 @@ export interface DeviceProfile {
   enableNoise: boolean;
   enableShadows: boolean;
   enableForestShadows: boolean;
+  enableEnvironment: boolean;
+  enableLightning: boolean;
+  enableEnergyVeins: boolean;
+  useLowLodModels: boolean;
   anisotropy: number;
 }
 
 const PRESETS: Record<QualityTier, Omit<DeviceProfile, 'isMobile'>> = {
-  // Stable 60 FPS target on capable desktop GPUs
-  cinematic: {
-    tier: 'cinematic',
-    dpr: [1, 1.5],
-    shadowMapSize: 2048,
-    treeCount: 156,
-    tombstoneCount: 82,
-    rockCount: 92,
-    leafCount: 180,
-    fogCardCount: 40,
-    emberCount: 128,
-    dustCount: 250,
-    enablePostProcessing: true,
-    enableNoise: true,
-    enableShadows: true,
-    enableForestShadows: false, // Disabled on distant instanced forest to save shadow vertex cost
-    anisotropy: 8,
-  },
-  // Balanced target for GTX 1650 (4 GB VRAM) / 8 GB RAM laptops
-  balanced: {
-    tier: 'balanced',
-    dpr: [1, 1.25],
-    shadowMapSize: 1024,
-    treeCount: 108,
-    tombstoneCount: 54,
-    rockCount: 60,
-    leafCount: 115,
-    fogCardCount: 28,
-    emberCount: 86,
-    dustCount: 165,
-    enablePostProcessing: true,
-    enableNoise: false,
-    enableShadows: true,
-    enableForestShadows: false,
-    anisotropy: 4,
-  },
-  // 30+ FPS lightweight mode for lower-powered GPUs & mobile devices
+  /**
+   * LOW — Safe Default for ordinary laptops (6 GB RAM, integrated graphics, quad-core CPU).
+   * Targets ~720p internal resolution, <100 draw calls, <150k visible triangles,
+   * zero FBO postprocessing, zero Environment cubemap pass, zero dynamic shadows.
+   */
   low: {
     tier: 'low',
-    dpr: [0.85, 1.0],
+    dpr: [0.75, 0.85],
     shadowMapSize: 512,
-    treeCount: 64,
-    tombstoneCount: 34,
-    rockCount: 36,
-    leafCount: 68,
-    fogCardCount: 18,
-    emberCount: 52,
-    dustCount: 96,
+    treeCount: 44,
+    tombstoneCount: 24,
+    rockCount: 24,
+    leafCount: 40,
+    fogCardCount: 12,
+    emberCount: 28,
+    dustCount: 48,
     enablePostProcessing: false,
     enableNoise: false,
     enableShadows: false,
     enableForestShadows: false,
-    anisotropy: 2,
+    enableEnvironment: false,
+    enableLightning: false,
+    enableEnergyVeins: false,
+    useLowLodModels: true,
+    anisotropy: 1,
+  },
+  /**
+   * BALANCED — Optimized cinematic experience for mid-range GPUs.
+   */
+  balanced: {
+    tier: 'balanced',
+    dpr: [1, 1.2],
+    shadowMapSize: 1024,
+    treeCount: 96,
+    tombstoneCount: 48,
+    rockCount: 52,
+    leafCount: 95,
+    fogCardCount: 24,
+    emberCount: 72,
+    dustCount: 130,
+    enablePostProcessing: true,
+    enableNoise: false,
+    enableShadows: true,
+    enableForestShadows: false,
+    enableEnvironment: true,
+    enableLightning: true,
+    enableEnergyVeins: true,
+    useLowLodModels: false,
+    anisotropy: 4,
+  },
+  /**
+   * CINEMATIC — Full quality for capable dedicated desktop GPUs.
+   */
+  cinematic: {
+    tier: 'cinematic',
+    dpr: [1, 1.5],
+    shadowMapSize: 2048,
+    treeCount: 148,
+    tombstoneCount: 76,
+    rockCount: 84,
+    leafCount: 155,
+    fogCardCount: 36,
+    emberCount: 112,
+    dustCount: 210,
+    enablePostProcessing: true,
+    enableNoise: true,
+    enableShadows: true,
+    enableForestShadows: false,
+    enableEnvironment: true,
+    enableLightning: true,
+    enableEnergyVeins: true,
+    useLowLodModels: false,
+    anisotropy: 8,
   },
 };
 
@@ -88,24 +112,12 @@ export function useDeviceTier(
       typeof window !== 'undefined' &&
       (window.innerWidth <= 820 || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent));
 
-    let tier: QualityTier;
+    // Safe default: ALWAYS start in LOW on 'auto' rather than assuming hardware from RAM alone
+    let tier: QualityTier = 'low';
     if (override !== 'auto') {
       tier = override;
     } else if (autoDetectedTier) {
       tier = autoDetectedTier;
-    } else {
-      const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 4 : 4;
-      const mem =
-        typeof navigator !== 'undefined'
-          ? (navigator as { deviceMemory?: number }).deviceMemory || 8
-          : 8;
-      if (isMobile || cores <= 4 || mem <= 4) {
-        tier = 'low';
-      } else if (mem <= 8 || cores <= 8) {
-        tier = 'balanced';
-      } else {
-        tier = 'cinematic';
-      }
     }
 
     return {
