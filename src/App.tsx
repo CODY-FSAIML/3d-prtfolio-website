@@ -46,7 +46,7 @@ export function App() {
 
   const [sceneReady, setSceneReady] = useState(false);
   const [hasScrolled, setHasScrolled] = useState(false);
-  const [audioOn, setAudioOn] = useState(false);
+  const [audioOn, setAudioOn] = useState(AmbientAudioEngine.wantsSound);
   const [contextLost, setContextLost] = useState(false);
   const [activeChapterIdx, setActiveChapterIdx] = useState(0);
   const [uiProgress, setUiProgress] = useState(0);
@@ -82,6 +82,23 @@ export function App() {
     };
   }, []);
 
+  useEffect(() => {
+    const engine = audioRef.current;
+    if (!engine || !sceneReady || !audioOn) return;
+    const start = () => void engine.enable();
+    start();
+    window.addEventListener('click', start);
+    window.addEventListener('keydown', start);
+    window.addEventListener('touchend', start);
+    document.addEventListener('visibilitychange', start);
+    return () => {
+      window.removeEventListener('click', start);
+      window.removeEventListener('keydown', start);
+      window.removeEventListener('touchend', start);
+      document.removeEventListener('visibilitychange', start);
+    };
+  }, [sceneReady, audioOn]);
+
   // Low-frequency UI/audio sync (~7 Hz) — zero React re-renders inside useFrame
   useEffect(() => {
     const start = performance.now();
@@ -109,10 +126,11 @@ export function App() {
     });
   }, [scrollStateRef]);
 
-  const handleToggleAudio = async () => {
-    if (!audioRef.current) return;
-    const enabled = await audioRef.current.toggle();
-    setAudioOn(enabled);
+  const handleToggleAudio = (event: React.MouseEvent) => {
+    event.stopPropagation();
+    if (audioOn) audioRef.current?.disable();
+    else void audioRef.current?.enable();
+    setAudioOn(!audioOn);
   };
 
   if (!hasWebGL) {
@@ -304,7 +322,7 @@ export function App() {
             className={`whisper-btn${audioOn ? ' is-on' : ''}`}
             onClick={handleToggleAudio}
             aria-pressed={audioOn}
-            title="Toggle procedural atmospheric audio"
+            title="Toggle sound"
           >
             {audioOn ? 'SOUND ON' : 'SOUND OFF'}
           </button>

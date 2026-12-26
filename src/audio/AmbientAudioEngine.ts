@@ -1,64 +1,121 @@
-/**
- * Optional procedural spatial Web Audio engine for Ravi Sankar's portfolio.
- *
- * Strictly zero copyrighted or external downloads: all soundscapes are synthesized
- * in real time with Web Audio oscillators, shaped noise buffers, and filters.
- * Disabled by default and initialized only after explicit user interaction.
- */
+import { MONUMENT_RANGES } from '../scene/monuments/monumentState';
+
+const preference = 'portfolio-sound';
+const score = Object.values(import.meta.glob<string>('./architect-of-the-unseen.mp3', {
+  eager: true, query: '?url', import: 'default',
+}))[0];
+
+const cues = [
+  [0.06, 105, 44, 1.35], // gate
+  ...Object.values(MONUMENT_RANGES).flatMap((r, i) => [
+    [r.open, i === 2 ? 133 : 81, i === 2 ? 51 : 33, 1.5],
+    [r.manifest, [196, 220, 294, 165][i], [247, 330, 392, 494][i], .85],
+    [r.exploreStart, 587, 880, 1.65],
+  ]),
+  [.897, 220, 440, 2.6],
+];
+
+/** One gesture-activated graph, with optional streamed local music. */
 export class AmbientAudioEngine {
+  private music?: HTMLAudioElement;
+  private pauseTimer?: number;
+  private previous = 0;
+  private played = new Set<number>();
+
+  public static wantsSound() {
+    try { return localStorage.getItem(preference) !== 'off'; } catch { return true; }
+  }
+
+  private remember(on: boolean) {
+    try { localStorage.setItem(preference, on ? 'on' : 'off'); } catch { /* private browsing */ }
+  }
+
+  public visibilityChanged = () => {
+    if (!this.ctx || !this.active) return;
+    if (document.hidden) {
+      this.music?.pause();
+      void this.ctx.suspend().catch(() => {});
+    } else {
+      void this.ctx.resume().catch(() => {});
+      void this.music?.play().catch(() => {});
+    }
+  };
+
+  private cue(from: number, to: number, duration: number) {
+    const ctx = this.ctx!;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = from < 150 ? 'triangle' : 'sine';
+    osc.frequency.setValueAtTime(from, now);
+    osc.frequency.exponentialRampToValueAtTime(to, now + duration);
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0, now);
+    env.gain.linearRampToValueAtTime(from < 150 ? .11 : .036, now + .11);
+    env.gain.exponentialRampToValueAtTime(.0001, now + duration);
+    osc.connect(env).connect(this.masterGain!);
+    osc.start(now);
+    osc.stop(now + duration);
+  }
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
-  private engineOsc: OscillatorNode | null = null;
-  private engineSubOsc: OscillatorNode | null = null;
-  private engineGain: GainNode | null = null;
+  private engine?: AudioBufferSourceNode;
+  private engineFilter?: BiquadFilterNode;
+  private engineGain?: GainNode;
+  private starterNoise?: AudioBuffer;
+  private startingUntil = 0;
+  private ignitionArmed = true;
   private windFilter: BiquadFilterNode | null = null;
   private monumentGain: GainNode | null = null;
   private gateGain: GainNode | null = null;
   private active = false;
-  private lastGatePos = 0;
-
-  public isEnabled(): boolean {
-    return this.active;
-  }
-
-  public async toggle(): Promise<boolean> {
-    if (this.active) {
-      this.disable();
-      return false;
-    }
-    await this.enable();
-    return this.active;
-  }
 
   public async enable(): Promise<void> {
-    if (typeof window === 'undefined') return;
-    const AudioCtx =
-      window.AudioContext ||
+    if (document.hidden) return;
+    // Retry blocked autoplay on a trusted gesture without replaying ignition.
+    if (this.active) {
+      if (this.ctx?.state !== 'running' || this.music?.paused) this.visibilityChanged();
+      return;
+    }
+    const AudioCtx = window.AudioContext ||
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
-
     if (!this.ctx) {
       this.ctx = new AudioCtx();
       this.buildGraph(this.ctx);
-    }
-
-    if (this.ctx.state === 'suspended') {
-      await this.ctx.resume();
-    }
-
-    if (this.masterGain && this.ctx) {
-      this.masterGain.gain.cancelScheduledValues(this.ctx.currentTime);
-      this.masterGain.gain.setTargetAtTime(0.45, this.ctx.currentTime, 0.35);
+      if (score) {
+        const music = new Audio();
+        music.preload = 'none';
+        music.loop = true;
+        music.src = score;
+        const gain = this.ctx.createGain();
+        gain.gain.value = .46;
+        this.ctx.createMediaElementSource(music).connect(gain).connect(this.masterGain!);
+        this.music = music;
+      }
+      document.addEventListener('visibilitychange', this.visibilityChanged);
     }
     this.active = true;
+    clearTimeout(this.pauseTimer);
+    this.visibilityChanged();
+    this.remember(true);
+    const now = this.ctx.currentTime;
+    if (this.ignitionArmed && this.previous < .13) this.ignite();
+    this.ignitionArmed = false;
+    this.masterGain!.gain.cancelScheduledValues(now);
+    this.masterGain!.gain.setTargetAtTime(.45, now, .4);
   }
 
   public disable(): void {
     this.active = false;
-    if (this.masterGain && this.ctx) {
-      this.masterGain.gain.cancelScheduledValues(this.ctx.currentTime);
-      this.masterGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.25);
-    }
+    this.remember(false);
+    if (!this.ctx || !this.masterGain) return;
+    const now = this.ctx.currentTime;
+    this.masterGain.gain.cancelScheduledValues(now);
+    this.masterGain.gain.setTargetAtTime(.0001, now, .14);
+    this.pauseTimer = window.setTimeout(() => {
+      this.music?.pause();
+      void this.ctx?.suspend().catch(() => {});
+    }, 850);
   }
 
   private createNoiseBuffer(ctx: AudioContext, seconds = 3): AudioBuffer {
@@ -120,27 +177,34 @@ export class AmbientAudioEngine {
     windSrc.start();
     this.windFilter = windFilter;
 
-    // 3. Restrained motorcycle engine idle / cruising rumble
-    const engGain = ctx.createGain();
-    engGain.gain.value = 0.07;
-    const engFilter = ctx.createBiquadFilter();
-    engFilter.type = 'lowpass';
-    engFilter.frequency.value = 140;
-    const engOsc = ctx.createOscillator();
-    engOsc.type = 'sawtooth';
-    engOsc.frequency.value = 42;
-    const engSub = ctx.createOscillator();
-    engSub.type = 'triangle';
-    engSub.frequency.value = 21;
-    engOsc.connect(engFilter);
-    engSub.connect(engFilter);
-    engFilter.connect(engGain);
-    engGain.connect(master);
-    engOsc.start();
-    engSub.start();
-    this.engineOsc = engOsc;
-    this.engineSubOsc = engSub;
-    this.engineGain = engGain;
+    // Four-stroke twin at 1,200 RPM. Uneven firing intervals and small
+    // variations between cycles keep the exhaust from sounding like a buzzer.
+    const exhaust = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const samples = exhaust.getChannelData(0);
+    for (let cycle = 0; cycle < 10; cycle++) {
+      for (const offset of [0, .0375]) {
+        const start = Math.round((cycle * .1 + offset) * ctx.sampleRate);
+        const strength = (offset ? .76 : 1) * (.9 + Math.random() * .1);
+        for (let i = 0; i < .06 * ctx.sampleRate; i++) {
+          const t = i / ctx.sampleRate;
+          const phase = 2 * Math.PI * (76 * t + .45 * (1 - Math.exp(-150 * t)));
+          const body = Math.sin(phase) + .38 * Math.sin(2 * phase);
+          const rasp = (Math.random() - .5) * Math.exp(-95 * t);
+          samples[(start + i) % samples.length] += strength * (body + rasp)
+            * (1 - Math.exp(-1800 * t)) * Math.exp(-100 * t);
+        }
+      }
+    }
+    this.starterNoise = noiseBuf;
+    this.engine = ctx.createBufferSource();
+    this.engine.buffer = exhaust;
+    this.engine.loop = true;
+    this.engineFilter = ctx.createBiquadFilter();
+    this.engineFilter.frequency.value = 340;
+    this.engineGain = ctx.createGain();
+    this.engineGain.gain.value = .15;
+    this.engine.connect(this.engineFilter).connect(this.engineGain).connect(master);
+    this.engine.start();
 
     // 4. Supernatural monument harmonic bed (swells gently near Ch III, V, VI)
     const monGain = ctx.createGain();
@@ -180,20 +244,78 @@ export class AmbientAudioEngine {
     this.gateGain = gateGain;
   }
 
+  private ignite(): void {
+    const ctx = this.ctx!;
+    const now = ctx.currentTime;
+    if (now < this.startingUntil) return;
+    this.startingUntil = now + 1.85;
+
+    // Three compression strokes, then the motor catches and blips the throttle.
+    const starter = ctx.createBufferSource();
+    starter.buffer = this.starterNoise!;
+    const band = ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.setValueAtTime(430, now);
+    band.frequency.linearRampToValueAtTime(950, now + .68);
+    const envelope = ctx.createGain();
+    envelope.gain.setValueAtTime(0, now);
+    for (const delay of [.06, .28, .46]) {
+      envelope.gain.linearRampToValueAtTime(.65, now + delay);
+      envelope.gain.linearRampToValueAtTime(0, now + delay + .16);
+    }
+    starter.connect(band).connect(envelope).connect(this.masterGain!);
+    starter.start(now);
+    starter.stop(now + .7);
+
+    const rate = this.engine!.playbackRate;
+    const gain = this.engineGain!.gain;
+    const cutoff = this.engineFilter!.frequency;
+    for (const param of [rate, gain, cutoff]) param.cancelScheduledValues(now);
+    gain.setValueAtTime(.035, now);
+    rate.setValueAtTime(.28, now);
+    rate.linearRampToValueAtTime(.5, now + .5);
+    for (const [delay, multiplier, level, hz] of [
+      [.52, .55, .08, 280], [.68, 1.5, .34, 670], [.86, 1.12, .22, 430],
+      [1.32, 2.65, .36, 1250], [1.85, 1.07, .16, 360],
+    ]) {
+      rate.linearRampToValueAtTime(multiplier, now + delay);
+      gain.linearRampToValueAtTime(level, now + delay);
+      cutoff.linearRampToValueAtTime(hz, now + delay);
+    }
+  }
+
   /**
    * Called softly (~8 Hz, zero per-frame React overhead) to modulate soundscape
    * directly from live scroll progress, velocity, and chapter energy.
    */
   public update(progress: number, velocity: number, timeSec: number): void {
-    if (!this.active || !this.ctx) return;
+    const previous = this.previous;
+    this.previous = progress;
+    if (progress < .005) this.played.clear();
+    if (previous > .13 && progress <= .13) this.ignitionArmed = true;
+    if (!this.active || !this.ctx || document.hidden) return;
+    // One cue per crossing. Skip intermediate sounds on fast chapter jumps.
+    for (const [at, from, to, duration] of cues) {
+      if (progress < at - .045) this.played.delete(at);
+      if (previous < at && progress >= at && progress - at < .033 && !this.played.has(at)) {
+        this.cue(from, to, duration);
+        this.played.add(at);
+      }
+    }
     const now = this.ctx.currentTime;
     const speed = Math.min(1, Math.abs(velocity) * 24);
 
-    if (this.engineOsc && this.engineSubOsc && this.engineGain) {
-      const targetFreq = 42 + speed * 38;
-      this.engineOsc.frequency.setTargetAtTime(targetFreq, now, 0.14);
-      this.engineSubOsc.frequency.setTargetAtTime(targetFreq * 0.5, now, 0.14);
-      this.engineGain.gain.setTargetAtTime(0.065 + speed * 0.09, now, 0.16);
+    if (this.ignitionArmed && previous < .018 && progress >= .018) {
+      this.ignitionArmed = false;
+      this.ignite();
+    }
+    if (this.engine && now >= this.startingUntil) {
+      const throttle = Math.min(1, Math.max(0, velocity - .001) * 13);
+      const rate = 1 + 3.2 * throttle;
+      const response = rate > this.engine.playbackRate.value ? .22 : .42;
+      this.engine.playbackRate.setTargetAtTime(rate, now, response);
+      this.engineFilter!.frequency.setTargetAtTime(340 + throttle * 1400, now, response);
+      this.engineGain!.gain.setTargetAtTime(.15 + throttle * .2, now, response);
     }
 
     if (this.windFilter) {
@@ -201,11 +323,10 @@ export class AmbientAudioEngine {
       this.windFilter.frequency.setTargetAtTime(sweep, now, 0.25);
     }
 
-    // Gate groan only when progress moves inside gate threshold range (0.06..0.15)
+    // Continuous hinge texture follows travel, with a dead zone for scroll jitter.
     if (this.gateGain) {
-      const inGate = progress > 0.055 && progress < 0.155;
-      const gateMotion = inGate ? Math.min(1, Math.abs(progress - this.lastGatePos) * 80) : 0;
-      this.lastGatePos = progress;
+      const inGate = progress > 0.055 && progress < .13;
+      const gateMotion = inGate ? Math.min(1, Math.max(0, Math.abs(progress - previous) - .001) * 65) : 0;
       this.gateGain.gain.setTargetAtTime(gateMotion * 0.12, now, 0.1);
     }
 
@@ -249,6 +370,11 @@ export class AmbientAudioEngine {
 
   public dispose(): void {
     this.active = false;
+    document.removeEventListener('visibilitychange', this.visibilityChanged);
+    clearTimeout(this.pauseTimer);
+    this.music?.pause();
+    this.music?.removeAttribute('src');
+    this.music?.load();
     if (this.ctx) {
       this.ctx.close().catch(() => {});
       this.ctx = null;
