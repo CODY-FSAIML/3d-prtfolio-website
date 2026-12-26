@@ -1,6 +1,6 @@
-import { Suspense, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { Environment, Lightformer, useGLTF } from '@react-three/drei';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { MODEL_PATHS, PALETTE, ROAD_CURVE, WORLD } from '../config/sceneConfig';
 import { getTerrainHeight, isInRavine } from '../utils/terrainMath';
@@ -33,8 +33,30 @@ interface ExperienceProps {
   profile: DeviceProfile;
   isAutoMode: boolean;
   onAutoDowngrade: (tier: QualityTier) => void;
+  onDprChange: (dpr: number) => void;
   onLightningFlash?: () => void;
   scrollStateRef: React.MutableRefObject<ScrollStateRef>;
+}
+
+/**
+ * One-shot shader precompiler reducing first-scroll hitching as chapters enter frustum.
+ */
+function ShaderPrecompiler() {
+  const { gl, scene, camera } = useThree();
+  const compiledRef = useRef(false);
+  useEffect(() => {
+    if (compiledRef.current) return;
+    compiledRef.current = true;
+    const id = window.setTimeout(() => {
+      try {
+        gl.compile(scene, camera);
+      } catch {
+        // Ignore harmless driver compile quirks
+      }
+    }, 120);
+    return () => window.clearTimeout(id);
+  }, [gl, scene, camera]);
+  return null;
 }
 
 function AvenueLanternPosts({
@@ -125,6 +147,7 @@ export function Experience({
   profile,
   isAutoMode,
   onAutoDowngrade,
+  onDprChange,
   onLightningFlash,
   scrollStateRef,
 }: ExperienceProps) {
@@ -171,7 +194,10 @@ export function Experience({
       <PerformanceProbe
         tier={profile.tier}
         isAutoMode={isAutoMode}
+        minDpr={profile.dpr[0]}
+        maxDpr={profile.dpr[1]}
         onAutoDowngrade={onAutoDowngrade}
+        onDprChange={onDprChange}
       />
 
       <MidnightSky />
@@ -225,7 +251,10 @@ export function Experience({
           scrollStateRef={scrollStateRef}
           bikeWorldPoseRef={bikeWorldPoseRef}
           enableShadows={profile.enableShadows}
+          enableHeadlightShadow={profile.tier === 'cinematic'}
+          lowQuality={profile.tier === 'low'}
         />
+        <ShaderPrecompiler />
       </Suspense>
 
       <Atmosphere

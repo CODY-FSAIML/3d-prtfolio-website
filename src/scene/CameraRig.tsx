@@ -44,20 +44,20 @@ interface CameraShot {
  * - Dramatic final crane pullback framing The Architect & pale supermoon
  */
 const SHOTS: CameraShot[] = [
-  // Opening macro close-up (front-right wheel / tank / headlight)
-  { p: 0.0, localOffset: [2.1, 1.08, 2.35], lookLocal: [-0.05, 0.72, -0.15], fov: 38 },
-  // 180° introductory orbit midpoint — dramatic pure side-profile
-  { p: 0.032, localOffset: [3.6, 1.25, 0.0], lookLocal: [0.0, 0.85, 0.25], fov: 42 },
-  // Orbit completes behind riderless café racer facing colossal iron gate
-  { p: 0.068, localOffset: [0.65, 1.88, -5.1], lookLocal: [0.0, 2.05, 14.0], fov: 46 },
+  // Opening macro close-up (front-right wheel / tank / headlight) as smoke gathers
+  { p: 0.0, localOffset: [2.25, 1.05, 2.45], lookLocal: [-0.05, 0.85, -0.05], fov: 39 },
+  // 180° introductory orbit midpoint — pure side-profile showcasing Phantom Rider silhouette
+  { p: 0.035, localOffset: [3.75, 1.32, -0.15], lookLocal: [0.0, 1.05, 0.15], fov: 42 },
+  // Orbit completes behind rider + café racer facing colossal iron gate
+  { p: 0.072, localOffset: [0.7, 1.92, -5.25], lookLocal: [0.0, 2.1, 14.0], fov: 46 },
 
   // Ch I — The Awakening: Hero rear approach as iron gates swing wide open
-  { p: 0.135, localOffset: [-0.95, 1.48, -4.6], lookLocal: [0.0, 2.15, 14.0], fov: 48 },
+  { p: 0.135, localOffset: [-0.95, 1.48, -4.65], lookLocal: [0.0, 2.15, 14.0], fov: 48 },
 
-  // Ch II — Into the Unknown: Low-angle tracking beneath vaulted dead forest
-  { p: 0.21, localOffset: [-1.45, 1.15, -4.4], lookLocal: [0.4, 1.55, 12.0], fov: 50 },
+  // Ch II — Into the Unknown: Low wheel-level tracking beneath vaulted dead forest
+  { p: 0.21, localOffset: [-1.55, 0.92, -4.2], lookLocal: [0.35, 1.35, 12.0], fov: 50 },
   // Ch II — Dramatic side-profile tracking shot gliding past tree trunks
-  { p: 0.30, localOffset: [4.8, 1.52, -1.6], lookLocal: [-0.2, 1.05, 2.2], fov: 44 },
+  { p: 0.30, localOffset: [4.75, 1.38, -1.5], lookLocal: [-0.2, 0.95, 2.2], fov: 44 },
 
   // Ch III — The First Discovery: Wide reveal framing supernatural tombstone dais
   { p: 0.39, localOffset: [-4.6, 2.9, -6.2], lookLocal: [0.0, 2.0, 8.0], lookWorld: new THREE.Vector3(WORLD.discoveryPos.x, WORLD.discoveryPos.y + 3.2, WORLD.discoveryPos.z), lookWorldWeight: 0.65, fov: 48 },
@@ -194,9 +194,13 @@ export function CameraRig({
 
     if (camera instanceof THREE.PerspectiveCamera) {
       const baseFov = THREE.MathUtils.lerp(a.fov, b.fov, t) + (isMobile ? 6 : 0);
-      const speedFov = Math.min(5.5, Math.abs(state.velocity) * 28);
-      camera.fov = damp(camera.fov, baseFov + speedFov, 4.0, dt);
-      camera.updateProjectionMatrix();
+      const speedFov = Math.min(4.8, Math.abs(state.velocity) * 24);
+      const nextFov = damp(camera.fov, baseFov + speedFov, 4.0, dt);
+      // Only update projection matrix when FOV genuinely shifts (avoids per-frame uniform churn)
+      if (Math.abs(nextFov - camera.fov) > 0.015) {
+        camera.fov = nextFov;
+        camera.updateProjectionMatrix();
+      }
     }
   });
 

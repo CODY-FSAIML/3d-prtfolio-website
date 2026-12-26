@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { getTerrainHeight } from '../utils/terrainMath';
@@ -81,7 +81,19 @@ export function GhostSilhouettes({ scrollStateRef }: GhostSilhouettesProps) {
       `,
     });
 
+  // Precompute ground Y once instead of running 320-sample road proximity inside useFrame
+  const ghostHeights = useMemo(
+    () => ghosts.map((g) => getTerrainHeight(g.x, g.z)),
+    [ghosts]
+  );
+
   const shaders = useMemo(() => ghosts.map(() => makeGhostShader()), [ghosts]);
+
+  useEffect(() => {
+    return () => {
+      shaders.forEach((s) => s.dispose());
+    };
+  }, [shaders]);
 
   useFrame(({ clock }) => {
     const p = scrollStateRef.current.smoothProgress;
@@ -97,7 +109,7 @@ export function GhostSilhouettes({ scrollStateRef }: GhostSilhouettesProps) {
       const vis = fadeIn * fadeOut * 0.34;
       grp.visible = vis > 0.006;
       if (grp.visible) {
-        grp.position.y = getTerrainHeight(g.x, g.z) + Math.sin(t * 0.85 + i) * 0.09;
+        grp.position.y = ghostHeights[i] + Math.sin(t * 0.85 + i) * 0.09;
         mat.uniforms.uOpacity.value = vis;
         mat.uniforms.uTime.value = t;
       }
@@ -115,7 +127,7 @@ export function GhostSilhouettes({ scrollStateRef }: GhostSilhouettesProps) {
             ref={(el) => {
               ghostGroupRefs.current[i] = el;
             }}
-            position={[g.x, getTerrainHeight(g.x, g.z), g.z]}
+            position={[g.x, ghostHeights[i], g.z]}
             rotation={[0, g.rotY, 0]}
             scale={g.scale}
             visible={false}

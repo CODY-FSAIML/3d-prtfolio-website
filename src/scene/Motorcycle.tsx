@@ -6,6 +6,7 @@ import { MODEL_PATHS, PALETTE, ROAD_CURVE, ROAD_LENGTH, TIMELINE } from '../conf
 import { createGlowDiscTexture, createSoftSmokeTexture } from '../utils/proceduralTextures';
 import { damp, smoothstep } from '../utils/seededRandom';
 import type { ScrollStateRef } from '../hooks/useScrollTimeline';
+import { PhantomRider } from './PhantomRider';
 
 interface MotorcycleProps {
   scrollStateRef: React.MutableRefObject<ScrollStateRef>;
@@ -17,6 +18,8 @@ interface MotorcycleProps {
     u: number;
   }>;
   enableShadows: boolean;
+  enableHeadlightShadow: boolean;
+  lowQuality: boolean;
 }
 
 /**
@@ -32,6 +35,8 @@ export function Motorcycle({
   scrollStateRef,
   bikeWorldPoseRef,
   enableShadows,
+  enableHeadlightShadow,
+  lowQuality,
 }: MotorcycleProps) {
   const { scene } = useGLTF(MODEL_PATHS.motorcycle);
   const rootRef = useRef<THREE.Group>(null);
@@ -57,6 +62,10 @@ export function Motorcycle({
   );
   const emberTex = useMemo(
     () => createGlowDiscTexture('rgba(255, 185, 120, 0.95)', 'rgba(180, 42, 24, 0)'),
+    []
+  );
+  const contactShadowTex = useMemo(
+    () => createGlowDiscTexture('rgba(0, 0, 0, 0.72)', 'rgba(0, 0, 0, 0)'),
     []
   );
 
@@ -415,6 +424,17 @@ export function Motorcycle({
           decay={2.0}
         />
 
+        {/* Crisp grounded contact shadow decal under tires (eliminates costly 2nd shadow map!) */}
+        <mesh position={[-0.02, 0.012, 0.0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}>
+          <planeGeometry args={[1.38, 3.05]} />
+          <meshBasicMaterial
+            map={contactShadowTex}
+            transparent
+            opacity={0.78}
+            depthWrite={false}
+          />
+        </mesh>
+
         {/* Neutral pale halogen headlight spotlight projecting forward (-Z) */}
         <primitive object={headlightTarget} position={[0, 0.12, -26]} />
         <spotLight
@@ -426,10 +446,13 @@ export function Motorcycle({
           angle={0.42}
           penumbra={0.68}
           decay={1.3}
-          castShadow={enableShadows}
-          shadow-mapSize={[1024, 1024]}
+          castShadow={enableHeadlightShadow}
+          shadow-mapSize={[512, 512]}
           shadow-bias={-0.0005}
         />
+
+        {/* The Phantom Rider — supernatural smoke manifestation above the seat */}
+        <PhantomRider scrollStateRef={scrollStateRef} lowQuality={lowQuality} />
 
         {/* Restrained volumetric beam cone */}
         <mesh

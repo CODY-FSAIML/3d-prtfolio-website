@@ -1,5 +1,5 @@
 /**
- * Optional procedural spatial Web Audio engine for NOCTURNE.
+ * Optional procedural spatial Web Audio engine for Ravi Sankar's portfolio.
  *
  * Strictly zero copyrighted or external downloads: all soundscapes are synthesized
  * in real time with Web Audio oscillators, shaped noise buffers, and filters.

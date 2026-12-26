@@ -17,12 +17,13 @@ export function PostEffects({ enabled, enableNoise }: PostEffectsProps) {
     <EffectComposer multisampling={0}>
       <Bloom
         mipmapBlur
-        luminanceThreshold={1.18}
-        intensity={0.48}
-        radius={0.56}
+        levels={5}
+        luminanceThreshold={1.2}
+        intensity={0.46}
+        radius={0.54}
       />
       <Vignette eskil={false} offset={0.24} darkness={0.72} />
-      {enableNoise ? <Noise opacity={0.022} /> : <></>}
+      {enableNoise ? <Noise opacity={0.02} /> : <></>}
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
     </EffectComposer>
   );

@@ -7,7 +7,7 @@ interface LoadingScreenProps {
 
 declare global {
   interface Window {
-    __NOCTURNE_LOAD_MS__?: number;
+    __RS_LOAD_MS__?: number;
   }
 }
 
@@ -20,13 +20,13 @@ export function LoadingScreen({ onReady }: LoadingScreenProps) {
     if (hidden) return;
     const finish = () => {
       if (typeof performance !== 'undefined') {
-        window.__NOCTURNE_LOAD_MS__ = Math.round(performance.now() - startRef.current);
+        window.__RS_LOAD_MS__ = Math.round(performance.now() - startRef.current);
       }
       setHidden(true);
       onReady();
     };
     if (!active && loaded > 0 && progress >= 99) {
-      const timer = window.setTimeout(finish, 380);
+      const timer = window.setTimeout(finish, 360);
       return () => window.clearTimeout(timer);
     }
     const safety = window.setTimeout(() => {
@@ -39,7 +39,9 @@ export function LoadingScreen({ onReady }: LoadingScreenProps) {
 
   return (
     <div className={`loader-overlay${hidden ? ' is-hidden' : ''}`} aria-hidden={hidden}>
-      <div className="loader-eyebrow">Nocturne</div>
+      <div className="loader-eyebrow">
+        RS<span className="monogram-dot">.</span>
+      </div>
       <div className="loader-bar-track">
         <div className="loader-bar-fill" style={{ width: `${pct}%` }} />
       </div>
