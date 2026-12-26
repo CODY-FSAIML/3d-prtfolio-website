@@ -23,6 +23,8 @@ import { GhostSilhouettes } from './GhostSilhouettes';
 import { EnergyVeins } from './EnergyVeins';
 import { DistantLightning } from './DistantLightning';
 import { PerformanceProbe } from './PerformanceProbe';
+import { WorldInscriptions } from './WorldInscriptions';
+import { preloadSpectralFonts } from './SpectralText';
 import { Motorcycle } from './Motorcycle';
 import { Atmosphere } from './Atmosphere';
 import { CameraRig } from './CameraRig';
@@ -49,13 +51,24 @@ function ShaderPrecompiler() {
   useEffect(() => {
     if (compiledRef.current) return;
     compiledRef.current = true;
+    preloadSpectralFonts();
     const id = window.setTimeout(() => {
-      try {
-        gl.compile(scene, camera);
-      } catch {
-        // Ignore harmless driver compile quirks
+      const anyGl = gl as unknown as {
+        compileAsync?: (s: THREE.Scene, c: THREE.Camera) => Promise<unknown>;
+        compile: (s: THREE.Scene, c: THREE.Camera) => void;
+      };
+      if (typeof anyGl.compileAsync === 'function') {
+        anyGl.compileAsync(scene, camera).catch(() => {
+          try {
+            anyGl.compile(scene, camera);
+          } catch {}
+        });
+      } else {
+        try {
+          anyGl.compile(scene, camera);
+        } catch {}
       }
-    }, 120);
+    }, 100);
     return () => window.clearTimeout(id);
   }, [gl, scene, camera]);
   return null;
@@ -260,6 +273,10 @@ export function Experience({
           enableShadows={false}
         />
         <GhostSilhouettes scrollStateRef={scrollStateRef} />
+        <WorldInscriptions
+          scrollStateRef={scrollStateRef}
+          lowQuality={profile.tier === 'low'}
+        />
         <Motorcycle
           scrollStateRef={scrollStateRef}
           bikeWorldPoseRef={bikeWorldPoseRef}

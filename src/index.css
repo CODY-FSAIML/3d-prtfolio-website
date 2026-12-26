@@ -112,9 +112,18 @@
   font-family: 'Cinzel', Georgia, serif;
   font-size: 1.45rem;
   letter-spacing: 0.35em;
-  color: rgba(238, 234, 224, 0.88);
-  margin-bottom: 1.6rem;
+  color: rgba(238, 234, 224, 0.92);
+  margin-bottom: 0.45rem;
   padding-left: 0.35em;
+}
+
+.loader-tagline {
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 0.64rem;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: rgba(218, 152, 82, 0.78);
+  margin-bottom: 1.55rem;
 }
 
 .loader-bar-track {
@@ -413,12 +422,28 @@
 .portrait-inner {
   width: 100%;
   height: 100%;
-  border: 1px solid rgba(232, 228, 218, 0.08);
+  border: 1px solid rgba(232, 228, 218, 0.1);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 0.65rem;
+  overflow: hidden;
+  background: #06070a;
+}
+
+.portrait-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+  filter: contrast(1.03) brightness(0.95);
+}
+
+.portrait-photo.is-loaded {
+  opacity: 1;
 }
 
 .portrait-monogram {
@@ -474,7 +499,49 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: rgba(192, 190, 184, 0.62);
-  margin-bottom: 1.55rem;
+  margin-bottom: 0.95rem;
+}
+
+.final-bio {
+  font-size: 0.79rem;
+  font-weight: 300;
+  line-height: 1.62;
+  color: rgba(226, 222, 212, 0.84);
+  margin-bottom: 1.15rem;
+}
+
+.final-cta-block {
+  border-top: 1px solid rgba(226, 222, 212, 0.12);
+  padding-top: 1rem;
+}
+
+.final-cta-headline {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.88rem;
+  letter-spacing: 0.14em;
+  color: rgba(242, 238, 228, 0.94);
+  margin-bottom: 0.25rem;
+}
+
+.final-cta-sub {
+  font-size: 0.72rem;
+  font-weight: 300;
+  color: rgba(206, 202, 194, 0.7);
+  margin-bottom: 0.95rem;
+}
+
+.final-links-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+.nav-contact-note {
+  margin-top: 0.95rem;
+  font-size: 0.68rem;
+  color: rgba(190, 188, 182, 0.55);
+  line-height: 1.5;
 }
 
 .final-dimensions {

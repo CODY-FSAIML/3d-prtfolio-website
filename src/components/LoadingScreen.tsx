@@ -26,7 +26,7 @@ export function LoadingScreen({ onReady }: LoadingScreenProps) {
       onReady();
     };
     if (!active && loaded > 0 && progress >= 99) {
-      const timer = window.setTimeout(finish, 360);
+      const timer = window.setTimeout(finish, 320);
       return () => window.clearTimeout(timer);
     }
     const safety = window.setTimeout(() => {
@@ -39,13 +39,14 @@ export function LoadingScreen({ onReady }: LoadingScreenProps) {
 
   return (
     <div className={`loader-overlay${hidden ? ' is-hidden' : ''}`} aria-hidden={hidden}>
-      <div className="loader-eyebrow">
-        RS<span className="monogram-dot">.</span>
-      </div>
+      <div className="loader-eyebrow">RAVI SANKAR</div>
+      <div className="loader-tagline">Architect of the Unseen</div>
       <div className="loader-bar-track">
         <div className="loader-bar-fill" style={{ width: `${pct}%` }} />
       </div>
-      <div className="loader-meta">{total > 0 ? `${pct}%` : 'Awakening'}</div>
+      <div className="loader-meta">
+        Preparing the experience... {total > 0 ? `${pct}%` : ''}
+      </div>
     </div>
   );
 }

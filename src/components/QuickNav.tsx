@@ -160,34 +160,36 @@ export function QuickNav({
         </div>
       )}
 
-      {/* Honest Contact Drawer (no fabricated emails, phone numbers, or fake links) */}
+      {/* Verified Contact Drawer (no fabricated emails or unverified profiles) */}
       {openMenu === 'contact' && (
         <div className="nav-drawer" role="dialog" aria-label="Contact information">
           <div className="nav-drawer-head">
-            <span>Contact</span>
+            <span>Let&apos;s Build Something Extraordinary</span>
             <button type="button" onClick={() => setOpenMenu('none')} aria-label="Close">
               ×
             </button>
           </div>
           <p className="nav-contact-copy">
             <strong>V. V. S. Ravi Sankar</strong> — B.Tech Computer Science and Engineering (2023–2027).
-            Direct contact links and email will be published in the next release. Source code and
-            live prototypes are accessible directly through the <strong>Projects</strong> index.
+            Available for freelance projects, software engineering internships and development opportunities.
           </p>
           <div className="nav-contact-links">
+            <a href="https://github.com/CODY-FSAIML" target="_blank" rel="noopener noreferrer">
+              GitHub · CODY-FSAIML ↗
+            </a>
+            <a href="https://leetcode.com/u/kaju__katli/" target="_blank" rel="noopener noreferrer">
+              LeetCode · kaju__katli ↗
+            </a>
             <a href="https://github.com/CODY-FSAIML/Tomato-delivery-system" target="_blank" rel="noopener noreferrer">
-              Tomato Live Repo ↗
-            </a>
-            <a href="https://github.com/CODY-FSAIML/Gridlock_prototype" target="_blank" rel="noopener noreferrer">
-              Gridlock 2.0 Repo ↗
-            </a>
-            <a href="https://github.com/CODY-FSAIML/SIH--GHOST-PROTOCOL--2026" target="_blank" rel="noopener noreferrer">
-              Ghost Protocol Repo ↗
+              Tomato Live Repository ↗
             </a>
             <a href="https://github.com/The-Rebelions/Rebelions_resolve" target="_blank" rel="noopener noreferrer">
-              Local Code AI Repo ↗
+              Local Code AI Repository ↗
             </a>
           </div>
+          <p className="nav-contact-note">
+            Direct LinkedIn, professional email and downloadable resume links will be added once supplied.
+          </p>
         </div>
       )}
     </>

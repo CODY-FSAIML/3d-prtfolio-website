@@ -12,14 +12,13 @@ export function OpeningTitle({ visible, onEnter }: OpeningTitleProps) {
   return (
     <div className={`opening-title-wrap${visible ? '' : ' is-hidden'}`} aria-hidden={!visible}>
       <div className="opening-hero-content">
-        <p className="opening-role">Software Engineer — Backend, AI &amp; Cloud.</p>
+        <p className="opening-role">Software Engineering · Backend · AI Integration · Cloud Infrastructure</p>
         <h1 className="opening-brand">Ravi Sankar</h1>
         <p className="opening-tagline">Architect of the Unseen.</p>
 
         <div className="opening-statement-block">
-          <p className="opening-statement">I build what others only imagine.</p>
-          <p className="opening-supporting">
-            Intelligent systems. Scalable architecture. Immersive experiences.
+          <p className="opening-statement">
+            Beyond the interface. Beneath the complexity. Engineering the unseen.
           </p>
         </div>
 
