@@ -239,13 +239,13 @@ export function DiscoveryMonument({
     };
   }, [tombstoneGeo, tombstoneMat, bldgGeo, bldgMat, routeLineGeo, riderGeo, riderMat, particleData.geo]);
 
-  useFrame(({ clock }) => {
+  useFrame(() => {
     const p = scrollStateRef.current.smoothProgress;
     const ev = evaluateMonument(p, MONUMENT_RANGES['tomato-live']);
     if (groupRef.current) groupRef.current.visible = ev.visible;
     if (!ev.visible) return;
 
-    const t = clock.getElapsedTime();
+    const t = p * 90;
 
     if (crackMatRef.current) {
       crackMatRef.current.opacity = 0.08 + ev.awakenLevel * (0.78 + Math.sin(t * 2.4) * 0.12);
@@ -259,7 +259,7 @@ export function DiscoveryMonument({
 
     // Separate tomb lid upward smoothly as monument opens
     if (lidRef.current) {
-      lidRef.current.position.y = 1.45 + ev.openLevel * 2.6 + Math.sin(t * 1.3) * 0.06 * ev.openLevel;
+      lidRef.current.position.y = 1.56 + ev.openLevel * 4.1;
       lidRef.current.rotation.z = ev.openLevel * 0.14;
     }
 
@@ -282,8 +282,8 @@ export function DiscoveryMonument({
     if (networkRef.current) {
       networkRef.current.visible = ev.manifestLevel > 0.02;
       if (networkRef.current.visible) {
-        networkRef.current.position.y = 1.65 + ev.manifestLevel * 1.85;
-        networkRef.current.scale.setScalar(0.35 + ev.manifestLevel * 0.65);
+        networkRef.current.position.y = 1.45 + ev.manifestLevel * 1.2;
+        networkRef.current.scale.setScalar(0.1 + ev.manifestLevel * 0.9);
         networkRef.current.rotation.y = t * 0.18;
 
         if (ridersRef.current) {
@@ -300,6 +300,7 @@ export function DiscoveryMonument({
       }
     }
 
+    if (particlesRef.current) particlesRef.current.visible = ev.awakenLevel > 0.05;
     if (particlesRef.current && ev.awakenLevel > 0.05) {
       const attr = particlesRef.current.geometry.getAttribute('position') as THREE.BufferAttribute;
       for (let i = 0; i < particleData.count; i++) {
@@ -334,11 +335,11 @@ export function DiscoveryMonument({
         <boxGeometry args={[3.4, 0.88, 2.2]} />
         <meshStandardMaterial map={stoneTex.map} roughnessMap={stoneTex.roughnessMap} roughness={0.88} color="#2c2e34" />
       </mesh>
-      <mesh position={[0, 1.02, 1.12]}>
+      <mesh position={[0, 1.38, 1.12]}>
         <boxGeometry args={[2.9, 0.08, 0.04]} />
         <meshBasicMaterial ref={crackMatRef} color={[2.5, 0.28, 0.34]} transparent opacity={0.1} toneMapped={false} />
       </mesh>
-      <mesh position={[0, 1.02, -1.12]}>
+      <mesh position={[0, 1.38, -1.12]}>
         <boxGeometry args={[2.9, 0.08, 0.04]} />
         <meshBasicMaterial color={[2.0, 0.24, 0.3]} transparent opacity={0.45} toneMapped={false} />
       </mesh>
@@ -350,10 +351,10 @@ export function DiscoveryMonument({
       </mesh>
 
       {/* Levitating stone tomb lid crowned with hero weathered tombstone */}
-      <group ref={lidRef} position={[0, 1.45, 0]}>
+      <group ref={lidRef} position={[0, 1.56, 0]}>
         <mesh castShadow={enableShadows}>
           <boxGeometry args={[3.65, 0.3, 2.45]} />
-          <meshStandardMaterial map={stoneTex.map} roughnessMap={stoneTex.roughnessMap} roughness={0.84} color="#303238" />
+          <meshStandardMaterial map={stoneTex.map} roughnessMap={stoneTex.roughnessMap} roughness={0.84} color="#303238" emissive="#552029" />
         </mesh>
         <group position={[0, 0.14, -0.55]} rotation={[0, -0.45, 0]} scale={[2.3, 2.45, 2.3]}>
           <mesh geometry={tombstoneGeo} material={tombstoneMat} />

@@ -155,13 +155,13 @@ export function Mausoleum({ scrollStateRef, enableShadows, lowQuality }: Mausole
     };
   }, [graph, _dummy, _pColor]);
 
-  useFrame(({ clock }) => {
+  useFrame(() => {
     const p = scrollStateRef.current.smoothProgress;
     const ev = evaluateMonument(p, MONUMENT_RANGES['ghost-protocol']);
     if (groupRef.current) groupRef.current.visible = ev.visible;
     if (!ev.visible) return;
 
-    const t = clock.getElapsedTime();
+    const t = p * 90;
     const f1 = 0.9 + Math.sin(t * 6.4) * 0.08;
     const f2 = 0.9 + Math.sin(t * 5.8 + 1.9) * 0.08;
 
@@ -173,16 +173,17 @@ export function Mausoleum({ scrollStateRef, enableShadows, lowQuality }: Mausole
       cryptLightRef.current.intensity = (6 + ev.awakenLevel * 44) * (0.94 + Math.sin(t * 2.1) * 0.06);
     }
     if (cryptSmokeRef.current) {
-      cryptSmokeRef.current.material.opacity = 0.06 + ev.openLevel * 0.34;
+      cryptSmokeRef.current.material.opacity = ev.openLevel * (.36 - .26 * ev.manifestLevel);
       cryptSmokeRef.current.scale.set(5 + ev.openLevel * 3.5, 4.5 + ev.openLevel * 2.2, 1);
     }
 
     // Orbiting digital intelligence graph emerging outside the opened doorway
+    if (nodesRef.current) nodesRef.current.count = Math.ceil(graph.positions.length * ev.manifestLevel);
     if (networkRef.current) {
       networkRef.current.visible = ev.manifestLevel > 0.02;
       if (networkRef.current.visible) {
         networkRef.current.rotation.y = t * 0.22;
-        networkRef.current.scale.setScalar(0.3 + ev.manifestLevel * 0.72);
+        networkRef.current.scale.setScalar(0.08 + ev.manifestLevel * 0.94);
         networkRef.current.position.z = 5.4 + ev.manifestLevel * 5.6;
 
         if (packetsRef.current) {
@@ -271,16 +272,16 @@ export function Mausoleum({ scrollStateRef, enableShadows, lowQuality }: Mausole
       </group>
 
       {/* Hinged iron crypt double-doors framing the forbidden entrance */}
-      <group position={[-1.4, 0.8, 5.25]} ref={doorLeftRef}>
-        <mesh position={[0.7, 2.4, 0]}>
-          <boxGeometry args={[1.38, 4.8, 0.18]} />
-          <meshStandardMaterial color="#181a1f" metalness={0.86} roughness={0.38} />
+      <group position={[-1.9, 0.8, 5.65]} ref={doorLeftRef}>
+        <mesh position={[0.95, 2.4, 0]}>
+          <boxGeometry args={[1.88, 4.8, 0.24]} />
+          <meshStandardMaterial color="#181a1f" emissive="#303544" metalness={0.86} roughness={0.38} />
         </mesh>
       </group>
-      <group position={[1.4, 0.8, 5.25]} ref={doorRightRef}>
-        <mesh position={[-0.7, 2.4, 0]}>
-          <boxGeometry args={[1.38, 4.8, 0.18]} />
-          <meshStandardMaterial color="#181a1f" metalness={0.86} roughness={0.38} />
+      <group position={[1.9, 0.8, 5.65]} ref={doorRightRef}>
+        <mesh position={[-0.95, 2.4, 0]}>
+          <boxGeometry args={[1.88, 4.8, 0.24]} />
+          <meshStandardMaterial color="#181a1f" emissive="#303544" metalness={0.86} roughness={0.38} />
         </mesh>
       </group>
 
@@ -312,8 +313,8 @@ export function Mausoleum({ scrollStateRef, enableShadows, lowQuality }: Mausole
       </group>
 
       {/* Restrained silver-white doorway illumination & subtle crimson anomalous core */}
-      <mesh position={[0, 3.3, 4.95]}>
-        <planeGeometry args={[2.5, 4.8]} />
+      <mesh position={[0, 3.3, 5.48]}>
+        <planeGeometry args={[3.7, 4.8]} />
         <meshBasicMaterial color="#d8e0ec" transparent opacity={0.38} depthWrite={false} blending={THREE.AdditiveBlending} />
       </mesh>
       <pointLight

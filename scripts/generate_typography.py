@@ -232,7 +232,7 @@ def main():
         glow = accent_map.get(pid, AMBER_GLOW)
         manifest[f"{pid}-chapter"] = render_png(
             f"{pid}-chapter.png",
-            [f"PROJECT 0{idx} / 04  ·  {proj['chapterTitle']}"],
+            [f"PROJECT 0{idx} / 04"],
             CINZEL_PATH,
             36,
             GOLD if pid != "ghost-protocol" else SILVER,
@@ -261,29 +261,12 @@ def main():
             max_width_px=1080,
         )
         manifest[f"{pid}-desc"] = render_png(
-            f"{pid}-desc.png",
-            [proj["description"]],
-            SERIF_PATH,
-            34,
-            IVORY,
-            SILVER_GLOW,
-            tracking=1,
-            line_spacing=1.35,
-            align="left",
-            max_width_px=860,
+            f"{pid}-desc.png", [proj["description"]], SERIF_PATH, 32,
+            IVORY, SILVER_GLOW, tracking=0, line_spacing=1.25, max_width_px=760,
         )
         manifest[f"{pid}-highlights"] = render_png(
-            f"{pid}-highlights.png",
-            proj["highlights"][:5],
-            SERIF_PATH,
-            30,
-            SILVER,
-            glow,
-            tracking=1,
-            line_spacing=1.38,
-            align="left",
-            max_width_px=860,
-            bullet_prefix="— ",
+            f"{pid}-highlights.png", proj["discoveryHighlights"], SERIF_PATH, 32,
+            GOLD, glow, tracking=1, line_spacing=1.28, max_width_px=760,
         )
 
     # Chapter 07 — The Architect — The Man Behind the Machine

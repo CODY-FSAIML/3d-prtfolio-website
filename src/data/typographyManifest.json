@@ -57,10 +57,10 @@
   },
   "tomato-live-chapter": {
     "url": "/typography/tomato-live-chapter.png",
-    "width": 1242,
+    "width": 444,
     "height": 63,
-    "aspect": 19.7143,
-    "bytes": 30901
+    "aspect": 7.0476,
+    "bytes": 17377
   },
   "tomato-live-title": {
     "url": "/typography/tomato-live-title.png",
@@ -78,24 +78,24 @@
   },
   "tomato-live-desc": {
     "url": "/typography/tomato-live-desc.png",
-    "width": 739,
-    "height": 195,
-    "aspect": 3.7897,
-    "bytes": 102596
+    "width": 654,
+    "height": 178,
+    "aspect": 3.6742,
+    "bytes": 94178
   },
   "tomato-live-highlights": {
     "url": "/typography/tomato-live-highlights.png",
-    "width": 778,
-    "height": 344,
-    "aspect": 2.2616,
-    "bytes": 166248
+    "width": 386,
+    "height": 98,
+    "aspect": 3.9388,
+    "bytes": 32484
   },
   "gridlock-chapter": {
     "url": "/typography/gridlock-chapter.png",
-    "width": 1179,
+    "width": 451,
     "height": 63,
-    "aspect": 18.7143,
-    "bytes": 34158
+    "aspect": 7.1587,
+    "bytes": 19279
   },
   "gridlock-title": {
     "url": "/typography/gridlock-title.png",
@@ -113,24 +113,24 @@
   },
   "gridlock-desc": {
     "url": "/typography/gridlock-desc.png",
-    "width": 709,
-    "height": 196,
-    "aspect": 3.6173,
-    "bytes": 94176
+    "width": 624,
+    "height": 179,
+    "aspect": 3.486,
+    "bytes": 86410
   },
   "gridlock-highlights": {
     "url": "/typography/gridlock-highlights.png",
-    "width": 758,
-    "height": 262,
-    "aspect": 2.8931,
-    "bytes": 138493
+    "width": 320,
+    "height": 98,
+    "aspect": 3.2653,
+    "bytes": 30762
   },
   "ghost-protocol-chapter": {
     "url": "/typography/ghost-protocol-chapter.png",
-    "width": 985,
-    "height": 104,
-    "aspect": 9.4712,
-    "bytes": 47111
+    "width": 449,
+    "height": 63,
+    "aspect": 7.127,
+    "bytes": 20261
   },
   "ghost-protocol-title": {
     "url": "/typography/ghost-protocol-title.png",
@@ -148,24 +148,24 @@
   },
   "ghost-protocol-desc": {
     "url": "/typography/ghost-protocol-desc.png",
-    "width": 771,
-    "height": 195,
-    "aspect": 3.9538,
-    "bytes": 115616
+    "width": 634,
+    "height": 178,
+    "aspect": 3.5618,
+    "bytes": 105591
   },
   "ghost-protocol-highlights": {
     "url": "/typography/ghost-protocol-highlights.png",
-    "width": 828,
-    "height": 221,
-    "aspect": 3.7466,
-    "bytes": 149103
+    "width": 336,
+    "height": 98,
+    "aspect": 3.4286,
+    "bytes": 34150
   },
   "local-code-ai-chapter": {
     "url": "/typography/local-code-ai-chapter.png",
-    "width": 898,
-    "height": 104,
-    "aspect": 8.6346,
-    "bytes": 39521
+    "width": 452,
+    "height": 63,
+    "aspect": 7.1746,
+    "bytes": 17712
   },
   "local-code-ai-title": {
     "url": "/typography/local-code-ai-title.png",
@@ -183,17 +183,17 @@
   },
   "local-code-ai-desc": {
     "url": "/typography/local-code-ai-desc.png",
-    "width": 746,
-    "height": 151,
-    "aspect": 4.9404,
-    "bytes": 91390
+    "width": 640,
+    "height": 172,
+    "aspect": 3.7209,
+    "bytes": 86271
   },
   "local-code-ai-highlights": {
     "url": "/typography/local-code-ai-highlights.png",
-    "width": 784,
-    "height": 215,
-    "aspect": 3.6465,
-    "bytes": 131367
+    "width": 423,
+    "height": 92,
+    "aspect": 4.5978,
+    "bytes": 37118
   },
   "ch07-chapter": {
     "url": "/typography/ch07-chapter.png",

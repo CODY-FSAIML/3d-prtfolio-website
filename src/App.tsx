@@ -203,7 +203,7 @@ export function App() {
       {/* Opening personal branding reveal */}
       <OpeningTitle
         visible={sceneReady && !hasScrolled && !modalProject}
-        onEnter={() => jumpToProgress(0.072)}
+        onEnter={() => jumpToProgress(0.1)}
       />
 
       {/* Unboxed floating spatial controls paired with 3D PNG project inscriptions */}
@@ -280,7 +280,7 @@ export function App() {
             style={{ top: `${Math.round(c.start * 100)}%` }}
             onClick={() => {
               setModalProject(null);
-              jumpToProgress(c.start + 0.025);
+              jumpToProgress(PROJECTS.find(p => p.id === c.projectId)?.jumpProgress ?? c.start + 0.025);
             }}
             title={`${c.roman} · ${c.title}`}
             aria-label={`Jump to chapter ${c.roman}: ${c.title}`}
@@ -326,6 +326,7 @@ export function App() {
           <article key={p.id}>
             <h3>{p.name} — {p.subtitle}</h3>
             <p>{p.description}</p>
+            <p>{p.discoveryHighlights.join(", ")}</p>
             <ul>
               {p.highlights.map((h, i) => <li key={i}>{h}</li>)}
             </ul>

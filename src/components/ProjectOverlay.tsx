@@ -20,7 +20,7 @@ export function ProjectOverlay({
   onClose,
   isModal = false,
 }: ProjectOverlayProps) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(true);
 
   return (
     <aside
@@ -46,7 +46,7 @@ export function ProjectOverlay({
       <div className="proj-accent-rule" />
 
       <ul className="proj-highlights">
-        {project.highlights.slice(0, expanded ? project.highlights.length : 4).map((h, i) => (
+        {project.highlights.map((h, i) => (
           <li key={i}>{h}</li>
         ))}
       </ul>

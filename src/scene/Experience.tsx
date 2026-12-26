@@ -122,7 +122,8 @@ function AvenueLanternPosts({
     const specs: Array<{ u: number; side: number; trigger: number; flicker: number }> = [
       { u: 0.16, side: -1, trigger: 0.11, flicker: 0.4 },
       { u: 0.25, side: 1, trigger: 0.2, flicker: 1.8 },
-      { u: 0.35, side: -1, trigger: 0.3, flicker: 3.1 },
+      // Keep the lantern out of the camera during the tomb reveal.
+      { u: 0.35, side: 1, trigger: 0.3, flicker: 3.1 },
       { u: 0.46, side: 1, trigger: 0.41, flicker: 4.5 },
       { u: 0.72, side: 1, trigger: 0.67, flicker: 5.2 },
       { u: 0.84, side: -1, trigger: 0.79, flicker: 6.4 },

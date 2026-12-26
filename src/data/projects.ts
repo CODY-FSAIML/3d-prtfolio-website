@@ -9,6 +9,7 @@ export interface ProjectSpec {
   accentHex: string;
   description: string;
   highlights: string[];
+  discoveryHighlights: string[];
   architectureLabel: string;
   architectureSteps: string[];
   statusNote?: string;

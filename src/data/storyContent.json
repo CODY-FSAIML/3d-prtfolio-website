@@ -30,6 +30,7 @@
       "subtitle": "Real-Time Delivery & Dispatch System",
       "accentHex": "#c9333e",
       "description": "Developed and deployed a real-time delivery platform featuring automated rider dispatch, live location tracking and order lifecycle management.",
+      "discoveryHighlights": ["Locked rider assignment", "Automated dispatch"],
       "highlights": [
         "Concurrency-safe rider assignment using database locking.",
         "Automated rider dispatch with duplicate assignment prevention.",
@@ -47,8 +48,8 @@
       ],
       "githubUrl": "https://github.com/CODY-FSAIML/Tomato-delivery-system",
       "liveUrl": "https://tomato-live-drh8f8f8e5bbgxdf.austriaeast-01.azurewebsites.net/",
-      "jumpProgress": 0.355,
-      "nextProgress": 0.505
+      "jumpProgress": 0.389,
+      "nextProgress": 0.548
     },
     {
       "id": "gridlock",
@@ -58,6 +59,7 @@
       "subtitle": "Event-Driven Congestion · ML Traffic Intelligence",
       "accentHex": "#d9964e",
       "description": "A machine learning traffic analysis system using Bengaluru traffic incidents and contextual data to identify congestion patterns.",
+      "discoveryHighlights": ["CatBoost prediction", "Temporal validation"],
       "highlights": [
         "Traffic data preprocessing & contextual feature engineering.",
         "CatBoost machine learning modeling.",
@@ -75,8 +77,8 @@
       "statusNote": "The 3D miniature traffic network is an illustrative visualization, not a production traffic control system.",
       "githubUrl": "https://github.com/CODY-FSAIML/Gridlock_prototype",
       "liveUrl": "https://gridlockprototype-pgffvu7ddhvzzjdqw3tnh5.streamlit.app",
-      "jumpProgress": 0.515,
-      "nextProgress": 0.675
+      "jumpProgress": 0.548,
+      "nextProgress": 0.707
     },
     {
       "id": "ghost-protocol",
@@ -86,6 +88,7 @@
       "subtitle": "SIH 2026 · AI-Driven Cybersecurity Intelligence Prototype",
       "accentHex": "#c6cdd6",
       "description": "A cybersecurity research prototype designed to analyze network traffic and explore intelligent threat detection through temporal and graph-based modeling.",
+      "discoveryHighlights": ["PCAP and NetFlow", "Graph-based analysis"],
       "highlights": [
         "PCAP, NetFlow and CSV traffic data normalization.",
         "Network flow feature extraction pipeline.",
@@ -103,8 +106,8 @@
       "statusNote": "Research prototype: Transformer and GNN architectures are active areas of exploration; check the repository for current implementation status.",
       "githubUrl": "https://github.com/CODY-FSAIML/SIH--GHOST-PROTOCOL--2026",
       "liveUrl": "https://sih--ghost-protocol--2026-mjxznfhgecrsazbzby6lqb.streamlit.app/",
-      "jumpProgress": 0.68,
-      "nextProgress": 0.835
+      "jumpProgress": 0.707,
+      "nextProgress": 0.858
     },
     {
       "id": "local-code-ai",
@@ -114,6 +117,7 @@
       "subtitle": "Offline AI Coding Assistant",
       "accentHex": "#d8b46c",
       "description": "A resource-efficient local AI coding assistant designed to provide private, offline coding assistance on consumer-grade hardware.",
+      "discoveryHighlights": ["Local GGUF inference", "Vulkan with CPU fallback"],
       "highlights": [
         "Local GGUF model inference (private & offline).",
         "Qwen2.5-Coder integration.",
@@ -135,7 +139,7 @@
         "Expanded local coding agent capabilities."
       ],
       "githubUrl": "https://github.com/The-Rebelions/Rebelions_resolve",
-      "jumpProgress": 0.835,
+      "jumpProgress": 0.858,
       "nextProgress": 0.945
     }
   ]

@@ -1091,13 +1091,21 @@
 
 .project-overlay.is-modal {
   left: 50%;
+  top: 50%;
+  bottom: auto;
   transform: translate(-50%, -50%);
   width: min(500px, calc(100vw - 2.4rem));
+  max-height: calc(100dvh - 7.5rem);
   background: rgba(5, 7, 10, 0.94);
   border: 1px solid rgba(224, 220, 210, 0.14);
   border-left: 2px solid var(--proj-accent, #d9944e);
   z-index: 44;
-  animation: chapterFade 0.35s ease both;
+  animation: projectDetailsFade 0.35s ease both;
+}
+
+@keyframes projectDetailsFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .proj-eyebrow-row {

@@ -27,7 +27,7 @@ export function GridlockCity({ scrollStateRef, lowQuality }: GridlockCityProps) 
   const bldgsRef = useRef<THREE.InstancedMesh>(null);
   const carsRef = useRef<THREE.InstancedMesh>(null);
   const hotspotsRef = useRef<THREE.Group>(null);
-  const roadGlowMatRef = useRef<THREE.MeshBasicMaterial>(null);
+  const roadGlowMatRef = useRef<THREE.MeshBasicMaterial[]>([]);
 
   const stoneTex = useMemo(() => createGothicStoneTextures(2, 2), []);
 
@@ -37,6 +37,7 @@ export function GridlockCity({ scrollStateRef, lowQuality }: GridlockCityProps) 
     bg.translate(0, 0.5, 0);
     const bm = new THREE.MeshStandardMaterial({
       color: '#1b1d22',
+      emissive: '#3b3025',
       roughness: 0.62,
       metalness: 0.35,
     });
@@ -107,17 +108,18 @@ export function GridlockCity({ scrollStateRef, lowQuality }: GridlockCityProps) 
     };
   }, [bldgMatrices, bldgGeo, bldgMat, carGeo, carMat]);
 
-  useFrame(({ clock }) => {
+  useFrame(() => {
     const p = scrollStateRef.current.smoothProgress;
     const ev = evaluateMonument(p, MONUMENT_RANGES.gridlock);
     if (groupRef.current) groupRef.current.visible = ev.visible;
     if (!ev.visible) return;
 
-    const t = clock.getElapsedTime();
+    const t = p * 90;
 
     if (lidRef.current) {
       // Ancient stone monument capstone glows amber, separates & levitates upward
-      lidRef.current.position.y = 0.55 + ev.openLevel * 4.4 + Math.sin(t * 1.1) * 0.08 * ev.openLevel;
+      lidRef.current.position.y = 0.64 + ev.openLevel * 5.6;
+      lidRef.current.position.z = -4 * ev.openLevel;
       lidRef.current.rotation.y = ev.openLevel * 0.12;
       lidRef.current.scale.setScalar(1 - ev.manifestLevel * 0.18);
     }
@@ -128,13 +130,12 @@ export function GridlockCity({ scrollStateRef, lowQuality }: GridlockCityProps) 
 
     if (cityRiseRef.current) {
       // Smoothly rises out of the obsidian plinth beside the ruined bridge
-      cityRiseRef.current.position.y = -2.4 + ev.openLevel * 2.55;
-      cityRiseRef.current.scale.setScalar(0.85 + ev.manifestLevel * 0.15);
+      cityRiseRef.current.visible = ev.manifestLevel > .001;
+      cityRiseRef.current.position.y = .38 + ev.manifestLevel * .5;
+      cityRiseRef.current.scale.setScalar(ev.manifestLevel);
     }
 
-    if (roadGlowMatRef.current) {
-      roadGlowMatRef.current.opacity = 0.12 + ev.awakenLevel * 0.72;
-    }
+    for (const material of roadGlowMatRef.current) material.opacity = ev.manifestLevel * .9;
 
     if (hotspotsRef.current) {
       hotspotsRef.current.children.forEach((child, idx) => {
@@ -149,6 +150,7 @@ export function GridlockCity({ scrollStateRef, lowQuality }: GridlockCityProps) 
       });
     }
 
+    if (carsRef.current) carsRef.current.visible = ev.manifestLevel > .05;
     if (carsRef.current && ev.manifestLevel > 0.05) {
       for (let i = 0; i < carSpecs.length; i++) {
         const s = carSpecs[i];
@@ -195,11 +197,11 @@ export function GridlockCity({ scrollStateRef, lowQuality }: GridlockCityProps) 
       <group ref={lidRef} position={[0, 0.55, 0]}>
         <mesh>
           <boxGeometry args={[11.6, 0.52, 11.6]} />
-          <meshStandardMaterial map={stoneTex.map} roughnessMap={stoneTex.roughnessMap} roughness={0.84} color="#282a30" />
+          <meshStandardMaterial map={stoneTex.map} roughnessMap={stoneTex.roughnessMap} roughness={0.84} color="#282a30" emissive="#503721" />
         </mesh>
         <mesh position={[0, 0.42, 0]}>
           <boxGeometry args={[8.2, 0.38, 8.2]} />
-          <meshStandardMaterial color="#222429" roughness={0.86} />
+          <meshStandardMaterial color="#222429" emissive="#29231e" roughness={0.86} />
         </mesh>
       </group>
 
@@ -212,7 +214,7 @@ export function GridlockCity({ scrollStateRef, lowQuality }: GridlockCityProps) 
           <mesh key={i} position={r.pos} rotation={[-Math.PI / 2, 0, 0]}>
             <planeGeometry args={r.size} />
             <meshBasicMaterial
-              ref={i === 0 ? roadGlowMatRef : undefined}
+              ref={mat => { if (mat) roadGlowMatRef.current[i] = mat; }}
               color="#d9964e"
               transparent
               opacity={0.48}

@@ -26,6 +26,7 @@ export function LocalCodeMonolith({
 }: LocalCodeMonolithProps) {
   const groupRef = useRef<THREE.Group>(null);
   const slabRefs = useRef<Array<THREE.Mesh | null>>([]);
+  const sealRef = useRef<THREE.Group>(null);
   const coreGroupRef = useRef<THREE.Group>(null);
   const coreMeshRef = useRef<THREE.Mesh>(null);
   const orbitRingRef = useRef<THREE.Mesh>(null);
@@ -59,13 +60,13 @@ export function LocalCodeMonolith({
     }));
   }, [lowQuality]);
 
-  useFrame(({ clock }) => {
+  useFrame(() => {
     const p = scrollStateRef.current.smoothProgress;
     const ev = evaluateMonument(p, MONUMENT_RANGES['local-code-ai']);
     if (groupRef.current) groupRef.current.visible = ev.visible;
     if (!ev.visible) return;
 
-    const t = clock.getElapsedTime();
+    const t = p * 90;
 
     if (crackMatRef.current) {
       crackMatRef.current.opacity = 0.08 + ev.awakenLevel * (0.85 + Math.sin(t * 2.2) * 0.1);
@@ -75,16 +76,20 @@ export function LocalCodeMonolith({
       const mesh = slabRefs.current[i];
       if (!mesh) return;
       mesh.position.set(
-        s.base[0] + s.dir[0] * ev.openLevel,
+        s.base[0] + (i < 2 ? s.dir[0] : i === 2 ? 2.4 : -2.4) * ev.openLevel,
         s.base[1] + s.dir[1] * ev.openLevel + Math.sin(t * 1.2 + i) * 0.08 * ev.openLevel,
         s.base[2] + s.dir[2] * ev.openLevel
       );
       mesh.rotation.y = ev.openLevel * (i % 2 === 0 ? 0.16 : -0.16);
     });
 
+    if (sealRef.current) {
+      sealRef.current.scale.y = 1 - .79 * ev.openLevel;
+      sealRef.current.position.y = 4.4 - 3 * ev.openLevel;
+    }
     if (coreGroupRef.current) {
-      coreGroupRef.current.visible = ev.openLevel > 0.05;
-      coreGroupRef.current.scale.setScalar(0.35 + ev.manifestLevel * 0.72);
+      coreGroupRef.current.visible = ev.manifestLevel > .001;
+      coreGroupRef.current.scale.setScalar(ev.manifestLevel * 1.12);
     }
     if (coreMeshRef.current) {
       coreMeshRef.current.rotation.y = t * 0.55;
@@ -124,14 +129,16 @@ export function LocalCodeMonolith({
       </mesh>
 
       {/* Core golden crack seam pillars */}
-      <mesh position={[0, 4.4, 0]}>
-        <boxGeometry args={[1.6, 7.6, 1.6]} />
-        <meshStandardMaterial color="#121316" roughness={0.4} metalness={0.78} />
-      </mesh>
-      <mesh position={[0, 4.4, 0.84]}>
-        <boxGeometry args={[0.09, 7.2, 0.04]} />
-        <meshBasicMaterial ref={crackMatRef} color={[2.5, 2.0, 1.05]} transparent opacity={0.1} toneMapped={false} />
-      </mesh>
+      <group ref={sealRef}>
+        <mesh>
+          <boxGeometry args={[1.6, 7.6, 1.6]} />
+          <meshStandardMaterial color="#121316" roughness={0.4} metalness={0.78} />
+        </mesh>
+        <mesh position={[0, 0, 0.84]}>
+          <boxGeometry args={[0.09, 7.2, 0.04]} />
+          <meshBasicMaterial ref={crackMatRef} color={[2.5, 2.0, 1.05]} transparent opacity={0.1} toneMapped={false} />
+        </mesh>
+      </group>
 
       {/* Four separating ancient monolith stone slabs */}
       {slabOffsets.map((s, i) => (

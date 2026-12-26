@@ -23,6 +23,7 @@ export interface MonumentRange {
   open: number;
   /** Holographic / procedural 3D project visualization emerges */
   manifest: number;
+  title: number;
   /** Peak interactive exploration window (project info UI active) */
   exploreStart: number;
   exploreEnd: number;
@@ -66,11 +67,11 @@ export function evaluateMonument(p: number, r: MonumentRange): MonumentEval {
 
   const awakenIn = smoothstep(r.awaken, r.open, p);
   const openIn = smoothstep(r.open, r.manifest, p);
-  const manifestIn = smoothstep(r.manifest, r.exploreStart, p);
+  const manifestIn = smoothstep(r.manifest, r.title, p);
   const closeFade = 1 - smoothstep(r.exploreEnd, r.close, p);
 
-  const uiIn = smoothstep(r.exploreStart - 0.015, r.exploreStart + 0.015, p);
-  const uiOut = 1 - smoothstep(r.exploreEnd - 0.015, r.exploreEnd + 0.015, p);
+  const uiIn = smoothstep(r.exploreStart - 0.004, r.exploreStart, p);
+  const uiOut = 1 - smoothstep(r.exploreEnd, r.exploreEnd + 0.01, p);
 
   return {
     state,
@@ -82,51 +83,25 @@ export function evaluateMonument(p: number, r: MonumentRange): MonumentEval {
   };
 }
 
-/**
- * Exact non-overlapping activation windows for all 4 real engineering projects.
- */
-export const MONUMENT_RANGES: Record<
-  'tomato-live' | 'gridlock' | 'ghost-protocol' | 'local-code-ai',
-  MonumentRange
-> = {
-  'tomato-live': {
-    approach: 0.16,
-    awaken: 0.255,
-    open: 0.28,
-    manifest: 0.305,
-    exploreStart: 0.32,
-    exploreEnd: 0.405,
-    close: 0.445,
-    end: 0.54,
-  },
-  gridlock: {
-    approach: 0.32,
-    awaken: 0.415,
-    open: 0.44,
-    manifest: 0.465,
-    exploreStart: 0.48,
-    exploreEnd: 0.565,
-    close: 0.61,
-    end: 0.72,
-  },
-  'ghost-protocol': {
-    approach: 0.48,
-    awaken: 0.575,
-    open: 0.60,
-    manifest: 0.625,
-    exploreStart: 0.64,
-    exploreEnd: 0.725,
-    close: 0.765,
-    end: 0.87,
-  },
-  'local-code-ai': {
-    approach: 0.64,
-    awaken: 0.735,
-    open: 0.76,
-    manifest: 0.785,
-    exploreStart: 0.80,
-    exploreEnd: 0.872,
-    close: 0.90,
-    end: 1.0,
-  },
+// Keep distant geometry in view before and after the actual discovery shot.
+function discovery(start: number, exploreEnd: number): MonumentRange {
+  const duration = exploreEnd - start;
+  return {
+    approach: start - .11,
+    awaken: start + duration * .25,
+    open: start + duration * .30,
+    manifest: start + duration * .50,
+    title: start + duration * .70,
+    exploreStart: start + duration * .85,
+    exploreEnd,
+    close: exploreEnd + .035,
+    end: exploreEnd + .13,
+  };
+}
+
+export const MONUMENT_RANGES = {
+  'tomato-live': discovery(.257, .402),
+  gridlock: discovery(.41, .562),
+  'ghost-protocol': discovery(.57, .72),
+  'local-code-ai': discovery(.732, .87),
 };
