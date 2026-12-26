@@ -51,6 +51,7 @@ export function App() {
   const [activeChapterIdx, setActiveChapterIdx] = useState(0);
   const [uiProgress, setUiProgress] = useState(0);
   const [modalProject, setModalProject] = useState<ProjectSpec | null>(null);
+  const [openContactModal, setOpenContactModal] = useState(false);
   const [tabHidden, setTabHidden] = useState(
     typeof document !== 'undefined' ? document.hidden : false
   );
@@ -229,11 +230,44 @@ export function App() {
         />
       )}
 
-      {/* Final destination personal identity & authentic portrait reveal */}
+      {/* Final Chapter About Me HTML/CSS overlay above the 3D portal background */}
       <FinalIdentityReveal
         visible={showFinale && !modalProject}
+        onContact={() => setOpenContactModal(true)}
         onReplay={() => jumpToProgress(0)}
       />
+
+      {openContactModal && (
+        <div className="nav-drawer" role="dialog" aria-label="Contact V. V. S. Ravi Sankar">
+          <div className="nav-drawer-head">
+            <span>Let&apos;s Build Something Extraordinary</span>
+            <button type="button" onClick={() => setOpenContactModal(false)} aria-label="Close">
+              ×
+            </button>
+          </div>
+          <p className="nav-contact-copy">
+            <strong>V. V. S. Ravi Sankar</strong> — B.Tech Computer Science and Engineering (2023–2027).
+            Available for freelance projects, software engineering internships and development opportunities.
+          </p>
+          <div className="nav-contact-links">
+            <a href="https://github.com/CODY-FSAIML" target="_blank" rel="noopener noreferrer">
+              GitHub · CODY-FSAIML ↗
+            </a>
+            <a href="https://leetcode.com/u/kaju__katli/" target="_blank" rel="noopener noreferrer">
+              LeetCode · kaju__katli ↗
+            </a>
+            <a href="https://github.com/CODY-FSAIML/Tomato-delivery-system" target="_blank" rel="noopener noreferrer">
+              Tomato Live Repository ↗
+            </a>
+            <a href="https://github.com/The-Rebelions/Rebelions_resolve" target="_blank" rel="noopener noreferrer">
+              Local Code AI Repository ↗
+            </a>
+          </div>
+          <p className="nav-contact-note">
+            Direct LinkedIn, professional email and downloadable resume links will be added once supplied.
+          </p>
+        </div>
+      )}
 
       {/* Minimal chapter progress indicator (01..07) */}
       <nav className="progress-rail" aria-label="Chapter progress">

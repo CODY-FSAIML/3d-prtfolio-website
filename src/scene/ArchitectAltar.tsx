@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { PALETTE, WORLD } from '../config/sceneConfig';
@@ -12,11 +12,7 @@ interface ArchitectAltarProps {
 }
 
 /**
- * Chapter VI — The Architect / Personal Destination Portal.
- * Monumental circular obsidian sanctuary framed by stepped masonry plinths,
- * towering twin architectural portal pylons, an overhead weathered keystone arch,
- * counter-rotating celestial stone rings, restrained drifting mist, and a pale
- * amber-crimson inner threshold prepared for Ravi Sankar's personal identity reveal.
+ * Chapter 07 — Monumental 3D Stone Portal background behind the final About Me section.
  */
 export function ArchitectAltar({ scrollStateRef, enableShadows }: ArchitectAltarProps) {
   const groupRef = useRef<THREE.Group>(null);
@@ -28,12 +24,6 @@ export function ArchitectAltar({ scrollStateRef, enableShadows }: ArchitectAltar
 
   const stoneTex = useMemo(() => createGothicStoneTextures(4, 2), []);
   const mistTex = useMemo(() => createSoftSmokeTexture(), []);
-
-  useEffect(() => {
-    return () => {
-      stoneTex.dispose();
-    };
-  }, [stoneTex]);
 
   const spires = useMemo(() => {
     return Array.from({ length: 8 }, (_, i) => {
@@ -57,25 +47,25 @@ export function ArchitectAltar({ scrollStateRef, enableShadows }: ArchitectAltar
     if (p <= 0.62) return;
 
     const t = clock.getElapsedTime();
-    const awaken = smoothstep(0.76, 0.94, p);
+    const awaken = smoothstep(0.76, 0.91, p);
 
     if (outerRingRef.current) {
-      outerRingRef.current.rotation.z = t * 0.12;
-      outerRingRef.current.rotation.x = Math.sin(t * 0.2) * 0.16;
+      outerRingRef.current.rotation.z = t * 0.11;
+      outerRingRef.current.rotation.x = Math.sin(t * 0.18) * 0.14;
     }
     if (innerRingRef.current) {
-      innerRingRef.current.rotation.y = -t * 0.24;
-      innerRingRef.current.rotation.z = Math.cos(t * 0.18) * 0.22;
+      innerRingRef.current.rotation.y = -t * 0.22;
+      innerRingRef.current.rotation.z = Math.cos(t * 0.16) * 0.2;
     }
     if (sigilMatRef.current) {
-      sigilMatRef.current.opacity = 0.14 + awaken * (0.58 + Math.sin(t * 1.8) * 0.1);
+      sigilMatRef.current.opacity = 0.14 + awaken * 0.56;
     }
     if (coreLightRef.current) {
-      coreLightRef.current.intensity = 10 + awaken * (32 + Math.sin(t * 2.0) * 5);
+      coreLightRef.current.intensity = 10 + awaken * 28;
     }
     if (mistRef.current) {
-      mistRef.current.rotation.z = t * 0.04;
-      (mistRef.current.material as THREE.MeshBasicMaterial).opacity = 0.08 + awaken * 0.18;
+      mistRef.current.rotation.z = t * 0.035;
+      (mistRef.current.material as THREE.MeshBasicMaterial).opacity = 0.08 + awaken * 0.14;
     }
   });
 
@@ -101,7 +91,6 @@ export function ArchitectAltar({ scrollStateRef, enableShadows }: ArchitectAltar
         />
       </mesh>
 
-      {/* Hairline amber-ivory sanctuary circle */}
       <mesh position={[0, 0.1, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[7.4, 7.56, 64]} />
         <meshBasicMaterial
@@ -112,13 +101,11 @@ export function ArchitectAltar({ scrollStateRef, enableShadows }: ArchitectAltar
           toneMapped={false}
         />
       </mesh>
-      {/* Outer hairline ash ring */}
       <mesh position={[0, 0.098, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[10.6, 10.68, 64]} />
         <meshBasicMaterial color="#70757e" transparent opacity={0.22} />
       </mesh>
 
-      {/* Ring of tall weathered monolithic spires */}
       {spires.map((s) => (
         <mesh
           key={s.key}
@@ -137,9 +124,8 @@ export function ArchitectAltar({ scrollStateRef, enableShadows }: ArchitectAltar
         </mesh>
       ))}
 
-      {/* Monumental Architectural Portal Framing the Pale Supermoon */}
+      {/* Monumental Architectural Portal */}
       <group position={[0, 0, -12.8]}>
-        {/* Twin monolithic stone pylons */}
         {[-7.8, 7.8].map((px, i) => (
           <group key={i} position={[px, 0, 0]}>
             <mesh position={[0, 0.6, 0]} receiveShadow={enableShadows}>
@@ -150,7 +136,6 @@ export function ArchitectAltar({ scrollStateRef, enableShadows }: ArchitectAltar
               <boxGeometry args={[2.25, 13.6, 2.25]} />
               <meshStandardMaterial map={stoneTex.map} roughnessMap={stoneTex.roughnessMap} roughness={0.82} color="#202328" />
             </mesh>
-            {/* Subtle recessed amber inlay channel facing motorcycle */}
             <mesh position={[0, 7.2, 1.15]}>
               <boxGeometry args={[0.09, 10.2, 0.04]} />
               <meshBasicMaterial color={[2.0, 1.12, 0.42]} toneMapped={false} />
@@ -162,14 +147,13 @@ export function ArchitectAltar({ scrollStateRef, enableShadows }: ArchitectAltar
           </group>
         ))}
 
-        {/* Monumental top lintel beam tying portal into architectural frame */}
         <mesh position={[0, 15.2, 0]} castShadow={enableShadows}>
           <boxGeometry args={[18.8, 1.15, 2.6]} />
           <meshStandardMaterial map={stoneTex.map} roughnessMap={stoneTex.roughnessMap} roughness={0.82} color="#1d2025" />
         </mesh>
 
-        {/* Soft swirling portal mist veil inside the stone ring */}
-        <mesh ref={mistRef} position={[0, 8.8, -0.35]}>
+        {/* Soft portal mist veil */}
+        <mesh ref={mistRef} position={[0, 8.8, -0.8]}>
           <planeGeometry args={[13.6, 13.6]} />
           <meshBasicMaterial
             map={mistTex}
@@ -180,8 +164,8 @@ export function ArchitectAltar({ scrollStateRef, enableShadows }: ArchitectAltar
           />
         </mesh>
 
-        {/* Counter-rotating floating celestial stone rings */}
-        <group position={[0, 8.8, 0.1]}>
+        {/* Counter-rotating celestial stone rings behind portrait */}
+        <group position={[0, 8.8, -0.35]}>
           <mesh ref={outerRingRef}>
             <torusGeometry args={[6.2, 0.24, 8, 56]} />
             <meshStandardMaterial color="#252930" metalness={0.74} roughness={0.36} />
@@ -196,20 +180,9 @@ export function ArchitectAltar({ scrollStateRef, enableShadows }: ArchitectAltar
               roughness={0.28}
             />
           </mesh>
-          <mesh position={[0, 0, 0]} rotation={[0.4, 0.7, 0.2]}>
-            <octahedronGeometry args={[0.88, 0]} />
-            <meshStandardMaterial
-              color="#16181c"
-              emissive={PALETTE.crimsonEnergy}
-              emissiveIntensity={1.55}
-              roughness={0.2}
-              metalness={0.9}
-              toneMapped={false}
-            />
-          </mesh>
           <pointLight
             ref={coreLightRef}
-            position={[0, -1.2, 2.4]}
+            position={[0, -1.2, 2.6]}
             color={PALETTE.cryptAmber}
             intensity={24}
             distance={36}

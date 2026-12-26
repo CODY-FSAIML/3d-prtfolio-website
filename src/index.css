@@ -423,12 +423,29 @@
   width: 100%;
 }
 
-.portrait-frame {
-  aspect-ratio: 3 / 4;
+/* Portrait blending without rectangular frame */
+.portrait-blend-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.portrait-photo-blend {
   width: 100%;
-  border: 1px solid rgba(218, 152, 82, 0.34);
-  background: linear-gradient(160deg, rgba(16, 19, 24, 0.72), rgba(4, 5, 7, 0.88));
-  padding: 0.75rem;
+  max-width: 310px;
+  height: auto;
+  display: block;
+  mix-blend-mode: lighten;
+  -webkit-mask-image: radial-gradient(ellipse 76% 80% at 50% 48%, #000 58%, transparent 100%);
+  mask-image: radial-gradient(ellipse 76% 80% at 50% 48%, #000 58%, transparent 100%);
+  opacity: 0;
+  transition: opacity 1s ease;
+  filter: contrast(1.04) brightness(0.96);
+}
+
+.portrait-photo-blend.is-loaded {
+  opacity: 1;
 }
 
 .portrait-inner {
@@ -1406,6 +1423,82 @@
   color: rgba(206, 202, 194, 0.32);
   font-size: 0.7rem;
   user-select: none;
+}
+
+/* Stage 7 — Unboxed Final Contact Bar */
+.final-contact-bar {
+  position: fixed;
+  bottom: max(2rem, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 26;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+  max-width: calc(100vw - 2rem);
+  animation: chapterFade 0.8s ease both;
+}
+
+.final-contact-primary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem 1.15rem;
+}
+
+.final-hire-btn {
+  min-height: 42px;
+  padding: 0.55rem 1.45rem;
+  background: rgba(12, 14, 18, 0.72);
+  border: 1px solid rgba(218, 152, 82, 0.72);
+  color: #f6f2e8;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.68rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+}
+
+.final-hire-btn:hover {
+  background: rgba(218, 152, 82, 0.22);
+  border-color: #f2be7a;
+  transform: translateY(-1px);
+}
+
+.final-replay-link {
+  background: transparent;
+  border: none;
+  color: rgba(202, 198, 190, 0.52);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 0.58rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  cursor: pointer;
+  padding: 0.25rem 0.4rem;
+  transition: color 0.25s ease;
+}
+
+.final-replay-link:hover {
+  color: rgba(238, 234, 224, 0.9);
+}
+
+/* Development-only performance overlay (stripped in production) */
+.dev-perf-hud {
+  position: fixed;
+  top: 4.1rem;
+  left: max(1.2rem, env(safe-area-inset-left));
+  z-index: 35;
+  padding: 0.55rem 0.75rem;
+  background: rgba(3, 4, 6, 0.78);
+  border: 1px solid rgba(218, 152, 82, 0.24);
+  font-family: monospace;
+  font-size: 0.68rem;
+  line-height: 1.45;
+  color: #dedad0;
+  pointer-events: none;
 }
 
 .sr-only {

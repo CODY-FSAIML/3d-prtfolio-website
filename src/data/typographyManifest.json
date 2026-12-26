@@ -195,6 +195,13 @@
     "aspect": 3.6465,
     "bytes": 131367
   },
+  "ch07-chapter": {
+    "url": "/typography/ch07-chapter.png",
+    "width": 1216,
+    "height": 108,
+    "aspect": 11.2593,
+    "bytes": 41246
+  },
   "ch07-name": {
     "url": "/typography/ch07-name.png",
     "width": 1491,
@@ -202,11 +209,60 @@
     "aspect": 11.4692,
     "bytes": 60057
   },
+  "ch07-tagline": {
+    "url": "/typography/ch07-tagline.png",
+    "width": 911,
+    "height": 63,
+    "aspect": 14.4603,
+    "bytes": 28325
+  },
+  "ch07-role": {
+    "url": "/typography/ch07-role.png",
+    "width": 883,
+    "height": 98,
+    "aspect": 9.0102,
+    "bytes": 55906
+  },
   "ch07-sub": {
     "url": "/typography/ch07-sub.png",
-    "width": 884,
-    "height": 106,
-    "aspect": 8.3396,
-    "bytes": 46398
+    "width": 1012,
+    "height": 60,
+    "aspect": 16.8667,
+    "bytes": 39645
+  },
+  "ch07-bio": {
+    "url": "/typography/ch07-bio.png",
+    "width": 769,
+    "height": 316,
+    "aspect": 2.4335,
+    "bytes": 211641
+  },
+  "ch07-eng": {
+    "url": "/typography/ch07-eng.png",
+    "width": 639,
+    "height": 135,
+    "aspect": 4.7333,
+    "bytes": 54191
+  },
+  "ch07-disc": {
+    "url": "/typography/ch07-disc.png",
+    "width": 560,
+    "height": 100,
+    "aspect": 5.6,
+    "bytes": 36372
+  },
+  "ch07-creat": {
+    "url": "/typography/ch07-creat.png",
+    "width": 645,
+    "height": 100,
+    "aspect": 6.45,
+    "bytes": 39074
+  },
+  "ch07-invite": {
+    "url": "/typography/ch07-invite.png",
+    "width": 1260,
+    "height": 125,
+    "aspect": 10.08,
+    "bytes": 85407
   }
 }

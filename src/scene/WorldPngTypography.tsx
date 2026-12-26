@@ -303,25 +303,6 @@ export function WorldPngTypography({ scrollStateRef, isMobile }: WorldPngTypogra
         edgeColor="#d8b46c"
       />
 
-      {/* ================= CHAPTER 07 — THE ARCHITECT ================= */}
-      <SpectralPngPlane
-        assetKey="ch07-name"
-        position={[WORLD.architectPos.x, WORLD.architectPos.y + 17.1, WORLD.architectPos.z - 12.2]}
-        width={11.8}
-        range={[0.82, 0.885, 0.935, 1.0, 1.05]}
-        scrollStateRef={scrollStateRef}
-        isMobile={isMobile}
-        edgeColor="#d9964e"
-      />
-      <SpectralPngPlane
-        assetKey="ch07-sub"
-        position={[WORLD.architectPos.x, WORLD.architectPos.y + 15.6, WORLD.architectPos.z - 12.2]}
-        width={8.4}
-        range={[0.83, 0.9, 0.945, 1.0, 1.05]}
-        scrollStateRef={scrollStateRef}
-        isMobile={isMobile}
-        edgeColor="#d9964e"
-      />
     </group>
   );
 }

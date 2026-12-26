@@ -65,9 +65,9 @@ const SHOTS: CameraShot[] = [
   // Orbit framing separated monolith slabs & orbiting code shards
   { p: 0.855, localOffset: [-4.2, 3.8, -1.8], lookLocal: [0.0, 3.8, 6.0], lookWorld: new THREE.Vector3(WORLD.monolithPos.x, WORLD.monolithPos.y + 4.6, WORLD.monolithPos.z), lookWorldWeight: 0.78, fov: 45 },
 
-  // Ch 07 — The Architect: monumental final portal & supermoon crane pullback
-  { p: 0.915, localOffset: [0.0, 2.05, -5.4], lookLocal: [0.0, 2.8, 14.0], lookWorld: new THREE.Vector3(WORLD.architectPos.x, WORLD.architectPos.y + 6.4, WORLD.architectPos.z - 12.0), lookWorldWeight: 0.58, fov: 46 },
-  { p: 1.0, localOffset: [0.0, 6.2, -16.8], lookLocal: [0.0, 3.2, 16.0], lookWorld: new THREE.Vector3(WORLD.architectPos.x, WORLD.architectPos.y + 7.0, WORLD.architectPos.z - 14.0), lookWorldWeight: 0.72, fov: 52 },
+  // Ch 07 — The Architect: settles cleanly framing portrait cutout, bio, dimensions & portal
+  { p: 0.915, localOffset: [0.0, 2.25, -5.8], lookLocal: [0.0, 3.2, 14.0], lookWorld: new THREE.Vector3(WORLD.architectPos.x, WORLD.architectPos.y + 7.2, WORLD.architectPos.z - 11.4), lookWorldWeight: 0.65, fov: 46 },
+  { p: 1.0, localOffset: [0.0, 5.2, -14.2], lookLocal: [0.0, 3.8, 16.0], lookWorld: new THREE.Vector3(WORLD.architectPos.x, WORLD.architectPos.y + 8.6, WORLD.architectPos.z - 11.4), lookWorldWeight: 0.86, fov: 50 },
 ];
 
 export function CameraRig({

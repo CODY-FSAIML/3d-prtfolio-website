@@ -286,7 +286,17 @@ def main():
             bullet_prefix="— ",
         )
 
-    # Chapter 07 — The Architect
+    # Chapter 07 — The Architect — The Man Behind the Machine
+    manifest["ch07-chapter"] = render_png(
+        "ch07-chapter.png",
+        ["THE ARCHITECT  ·  THE MAN BEHIND THE MACHINE"],
+        CINZEL_PATH,
+        38,
+        GOLD,
+        AMBER_GLOW,
+        tracking=9,
+        max_width_px=1260,
+    )
     manifest["ch07-name"] = render_png(
         "ch07-name.png",
         [data["identity"]["fullName"]],
@@ -297,15 +307,91 @@ def main():
         tracking=14,
         max_width_px=1420,
     )
+    manifest["ch07-tagline"] = render_png(
+        "ch07-tagline.png",
+        [data["identity"]["tagline"]],
+        CINZEL_PATH,
+        44,
+        GOLD,
+        AMBER_GLOW,
+        tracking=10,
+        max_width_px=1080,
+    )
+    manifest["ch07-role"] = render_png(
+        "ch07-role.png",
+        [data["identity"]["role"]],
+        SERIF_PATH,
+        34,
+        SILVER,
+        SILVER_GLOW,
+        tracking=2,
+        max_width_px=1080,
+    )
     manifest["ch07-sub"] = render_png(
         "ch07-sub.png",
         [data["identity"]["education"]],
         SERIF_PATH,
-        38,
+        34,
         GOLD,
         AMBER_GLOW,
         tracking=3,
         max_width_px=1080,
+    )
+    manifest["ch07-bio"] = render_png(
+        "ch07-bio.png",
+        [data["identity"]["bio"]],
+        SERIF_PATH,
+        32,
+        IVORY,
+        SILVER_GLOW,
+        tracking=1,
+        line_spacing=1.36,
+        align="left",
+        max_width_px=880,
+    )
+    manifest["ch07-eng"] = render_png(
+        "ch07-eng.png",
+        ["ENGINEERING", "Backend systems, artificial intelligence and cloud architecture."],
+        SERIF_PATH,
+        32,
+        IVORY,
+        AMBER_GLOW,
+        tracking=2,
+        align="left",
+        max_width_px=760,
+    )
+    manifest["ch07-disc"] = render_png(
+        "ch07-disc.png",
+        ["DISCIPLINE", "NCC, leadership and martial arts."],
+        SERIF_PATH,
+        32,
+        SILVER,
+        SILVER_GLOW,
+        tracking=2,
+        align="left",
+        max_width_px=760,
+    )
+    manifest["ch07-creat"] = render_png(
+        "ch07-creat.png",
+        ["CREATIVITY", "Music, yoga and international scouting."],
+        SERIF_PATH,
+        32,
+        GOLD,
+        AMBER_GLOW,
+        tracking=2,
+        align="left",
+        max_width_px=760,
+    )
+    manifest["ch07-invite"] = render_png(
+        "ch07-invite.png",
+        ["EVERY SYSTEM BEGINS WITH AN IDEA.", "LET'S BUILD SOMETHING EXTRAORDINARY."],
+        CINZEL_PATH,
+        44,
+        IVORY,
+        AMBER_GLOW,
+        tracking=7,
+        line_spacing=1.42,
+        max_width_px=1260,
     )
 
     with open(MANIFEST_PATH, "w", encoding="utf-8") as f:
