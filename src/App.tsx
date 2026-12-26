@@ -2,15 +2,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
 import { CHAPTERS } from './config/sceneConfig';
+import { PROJECTS, type ProjectSpec } from './data/projects';
 import { AmbientAudioEngine } from './audio/AmbientAudioEngine';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FinalIdentityReveal } from './components/FinalIdentityReveal';
 import { IdentityBeat } from './components/IdentityBeat';
 import { LoadingScreen } from './components/LoadingScreen';
 import { OpeningTitle } from './components/OpeningTitle';
+import { ProjectOverlay } from './components/ProjectOverlay';
+import { QuickNav } from './components/QuickNav';
 import { ReducedExperience } from './components/ReducedExperience';
 import { useDeviceTier, type QualityMode, type QualityTier } from './hooks/useDeviceTier';
 import { useScrollTimeline } from './hooks/useScrollTimeline';
+import { evaluateMonument, MONUMENT_RANGES } from './scene/monuments/monumentState';
 import { Experience } from './scene/Experience';
 
 function detectWebGLSupport(): boolean {
@@ -48,6 +52,7 @@ export function App() {
   const [contextLost, setContextLost] = useState(false);
   const [activeChapterIdx, setActiveChapterIdx] = useState(0);
   const [uiProgress, setUiProgress] = useState(0);
+  const [modalProject, setModalProject] = useState<ProjectSpec | null>(null);
 
   const handleReady = useCallback(() => setSceneReady(true), []);
   const handleScrolledChange = useCallback((scrolled: boolean) => setHasScrolled(scrolled), []);
@@ -88,54 +93,29 @@ export function App() {
     return () => window.clearInterval(id);
   }, [scrollStateRef]);
 
+  const jumpToProgress = useCallback((targetP: number) => {
+    scrollStateRef.current.introProgress = 1;
+    if (veilRef.current) {
+      veilRef.current.style.opacity = '0';
+      veilRef.current.style.display = 'none';
+    }
+    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+    window.scrollTo({
+      top: Math.round(maxScroll * Math.max(0, Math.min(1, targetP))),
+      behavior: 'smooth',
+    });
+  }, [scrollStateRef]);
+
   const handleToggleAudio = async () => {
     if (!audioRef.current) return;
     const enabled = await audioRef.current.toggle();
     setAudioOn(enabled);
   };
 
-  const handleEnterWorld = () => {
-    scrollStateRef.current.introProgress = 1;
-    if (veilRef.current) {
-      veilRef.current.style.opacity = '0';
-      veilRef.current.style.display = 'none';
-    }
-    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-    window.scrollTo({
-      top: Math.round(maxScroll * 0.075),
-      behavior: 'smooth',
-    });
-  };
-
-  const handleSkipExperience = () => {
-    scrollStateRef.current.introProgress = 1;
-    if (veilRef.current) {
-      veilRef.current.style.opacity = '0';
-      veilRef.current.style.display = 'none';
-    }
-    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-    window.scrollTo({
-      top: Math.round(maxScroll * 0.96),
-      behavior: 'smooth',
-    });
-  };
-
-  const handleReplay = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const jumpToChapter = (startProgress: number) => {
-    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-    window.scrollTo({
-      top: Math.round(maxScroll * Math.min(0.999, startProgress + 0.015)),
-      behavior: 'smooth',
-    });
-  };
-
   const cycleQuality = () => {
     const order: QualityMode[] = ['auto', 'low', 'balanced', 'cinematic'];
     const next = order[(order.indexOf(qualityMode) + 1) % order.length];
-    setAdaptiveDpr(null); // reset adaptive DPR when user picks a preset manually
+    setAdaptiveDpr(null);
     setQualityMode(next);
   };
 
@@ -150,7 +130,13 @@ export function App() {
   const chapter = CHAPTERS[activeChapterIdx] || CHAPTERS[0];
   const resolvedDpr: [number, number] | number =
     adaptiveDpr !== null ? adaptiveDpr : profile.dpr;
-  const showFinale = sceneReady && uiProgress >= 0.915;
+  const showFinale = sceneReady && uiProgress >= 0.92;
+
+  // Determine which project overlay is currently active inside its monument exploration state
+  const activeScrollProject =
+    !modalProject && sceneReady && hasScrolled && !showFinale
+      ? PROJECTS.find((proj) => evaluateMonument(uiProgress, MONUMENT_RANGES[proj.id]).uiLevel > 0.35) || null
+      : null;
 
   return (
     <ErrorBoundary>
@@ -205,33 +191,66 @@ export function App() {
       {/* Minimal preloader overlay */}
       <LoadingScreen onReady={handleReady} />
 
-      {/* Persistent minimal RS. monogram */}
+      {/* Minimal persistent recruiter-friendly navigation */}
       {sceneReady && (
-        <button
-          type="button"
-          className="rs-monogram"
-          onClick={handleReplay}
-          title="Ravi Sankar — Return to top"
-          aria-label="Ravi Sankar — Return to top"
-        >
-          RS<span className="monogram-dot">.</span>
-        </button>
+        <QuickNav
+          onHome={() => {
+            setModalProject(null);
+            jumpToProgress(0);
+          }}
+          onJumpProgress={(p) => {
+            setModalProject(null);
+            jumpToProgress(p);
+          }}
+          onSelectProject={(proj) => setModalProject(proj)}
+          onSkip={() => {
+            setModalProject(null);
+            jumpToProgress(0.96);
+          }}
+        />
       )}
 
       {/* Opening personal branding reveal */}
       <OpeningTitle
-        visible={sceneReady && !hasScrolled}
-        onEnter={handleEnterWorld}
-        onSkip={handleSkipExperience}
+        visible={sceneReady && !hasScrolled && !modalProject}
+        onEnter={() => jumpToProgress(0.072)}
       />
 
-      {/* Four dimensions of identity woven subtly across the journey */}
-      {sceneReady && hasScrolled && !showFinale && <IdentityBeat progress={uiProgress} />}
+      {/* Four dimensions of identity woven during transition beats */}
+      {sceneReady && hasScrolled && !showFinale && !activeScrollProject && !modalProject && (
+        <IdentityBeat progress={uiProgress} />
+      )}
+
+      {/* Scroll-driven active project editorial reveal */}
+      {activeScrollProject && (
+        <ProjectOverlay
+          key={activeScrollProject.id}
+          project={activeScrollProject}
+          onContinue={(nextP) => jumpToProgress(nextP)}
+        />
+      )}
+
+      {/* Recruiter quick-access project brief modal (does not reset scroll!) */}
+      {modalProject && (
+        <ProjectOverlay
+          key={`modal-${modalProject.id}`}
+          project={modalProject}
+          isModal
+          onClose={() => setModalProject(null)}
+          onContinue={(nextP) => {
+            setModalProject(null);
+            jumpToProgress(nextP);
+          }}
+        />
+      )}
 
       {/* Final destination personal identity reveal */}
-      <FinalIdentityReveal visible={showFinale} onReplay={handleReplay} />
+      <FinalIdentityReveal
+        visible={showFinale && !modalProject}
+        onReplay={() => jumpToProgress(0)}
+      />
 
-      {/* Minimal chapter progress indicator with clickable ticks */}
+      {/* Minimal chapter progress indicator with clickable ticks (01..07) */}
       <nav className="progress-rail" aria-label="Chapter progress">
         <div ref={progressRailRef} className="progress-rail-fill" />
         {CHAPTERS.map((c, idx) => (
@@ -240,7 +259,10 @@ export function App() {
             type="button"
             className={`rail-tick${idx === activeChapterIdx ? ' is-active' : ''}`}
             style={{ top: `${Math.round(c.start * 100)}%` }}
-            onClick={() => jumpToChapter(c.start)}
+            onClick={() => {
+              setModalProject(null);
+              jumpToProgress(c.start + 0.025);
+            }}
             title={`${c.roman} · ${c.title}`}
             aria-label={`Jump to chapter ${c.roman}: ${c.title}`}
           />
@@ -248,7 +270,7 @@ export function App() {
       </nav>
 
       {/* Small cinematic chapter title whisper */}
-      {sceneReady && hasScrolled && !showFinale && (
+      {sceneReady && hasScrolled && !showFinale && !activeScrollProject && !modalProject && (
         <div className="chapter-whisper" key={chapter.id} aria-hidden="true">
           <span className="chapter-roman">{chapter.roman}</span>
           <span className="chapter-title">{chapter.title}</span>
@@ -283,7 +305,7 @@ export function App() {
         </div>
       )}
 
-      {/* Extended scroll track (~60-90s deliberate cinematic scrolling) */}
+      {/* Extended scroll track (~75-100s deliberate 7-chapter exhibition) */}
       <div ref={trackRef} className="scroll-track" aria-hidden="true" />
     </ErrorBoundary>
   );

@@ -6,6 +6,7 @@ export interface RSPerfSnapshot {
   avgFps: number;
   low1Fps: number;
   frameTimeMs: number;
+  p95FrameTimeMs: number;
   p99FrameTimeMs: number;
   drawCalls: number;
   triangles: number;
@@ -88,7 +89,9 @@ export function PerformanceProbe({
     // Sort only the populated slice for true 1% low / p99 frame time
     const view = sortedRef.current.subarray(0, count);
     view.sort();
+    const p95Idx = Math.min(count - 1, Math.floor(count * 0.95));
     const p99Idx = Math.min(count - 1, Math.floor(count * 0.99));
+    const p95Ms = view[p95Idx];
     const p99Ms = view[p99Idx];
     const low1Fps = Math.max(1, Math.round(1000 / Math.max(1, p99Ms)));
 
@@ -97,6 +100,7 @@ export function PerformanceProbe({
       avgFps,
       low1Fps,
       frameTimeMs: +avgMs.toFixed(2),
+      p95FrameTimeMs: +p95Ms.toFixed(2),
       p99FrameTimeMs: +p99Ms.toFixed(2),
       drawCalls: info.render.calls,
       triangles: info.render.triangles,

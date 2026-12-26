@@ -1,4 +1,5 @@
 import { CHAPTERS } from '../config/sceneConfig';
+import { PROJECTS } from '../data/projects';
 import { IDENTITY_DIMENSIONS } from './IdentityBeat';
 
 interface ReducedExperienceProps {
@@ -7,8 +8,8 @@ interface ReducedExperienceProps {
 }
 
 /**
- * Lightweight accessible fallback for browsers without WebGL or visitors
- * with prefers-reduced-motion enabled.
+ * Accessible non-WebGL & prefers-reduced-motion experience showcasing
+ * Ravi Sankar's identity, all four real engineering projects, and verified links.
  */
 export function ReducedExperience({ reason, onEnter3D }: ReducedExperienceProps) {
   return (
@@ -23,9 +24,26 @@ export function ReducedExperience({ reason, onEnter3D }: ReducedExperienceProps)
 
         <p className="reduced-note">
           {reason === 'no-webgl'
-            ? 'WebGL is unavailable on this browser. Below is a quiet overview of the journey and four dimensions of my identity.'
-            : 'Reduced motion is active in your system preferences. Explore the quiet overview below or enter the 3D experience.'}
+            ? 'WebGL is unavailable on this browser. Explore the projects and identity overview below.'
+            : 'Reduced motion is active in your system preferences. Explore the accessible overview below or enter the 3D experience.'}
         </p>
+
+        <section className="reduced-projects" aria-label="Engineering projects">
+          {PROJECTS.map((p) => (
+            <article key={p.id} className="reduced-proj-item" style={{ '--proj-accent': p.accentHex } as React.CSSProperties}>
+              <span className="reduced-roman">Chapter {p.chapterRoman} · {p.monumentTitle}</span>
+              <h2>{p.name}</h2>
+              <p className="reduced-dim-detail">{p.subtitle}</p>
+              <p className="reduced-proj-desc">{p.description}</p>
+              <div className="reduced-proj-links">
+                <a href={p.githubUrl} target="_blank" rel="noopener noreferrer">Source Code ↗</a>
+                {p.liveUrl && (
+                  <a href={p.liveUrl} target="_blank" rel="noopener noreferrer">Live App ↗</a>
+                )}
+              </div>
+            </article>
+          ))}
+        </section>
 
         <ul className="reduced-dimensions">
           {IDENTITY_DIMENSIONS.map((d) => (

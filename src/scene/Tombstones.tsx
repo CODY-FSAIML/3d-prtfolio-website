@@ -149,6 +149,7 @@ export function Tombstones({ count, enableShadows }: TombstonesProps) {
       if (prox.distance < 3.9 || prox.distance > 26) continue;
       if (Math.hypot(x - WORLD.discoveryPos.x, z - WORLD.discoveryPos.z) < 10.5) continue;
       if (Math.hypot(x - WORLD.mausoleumPos.x, z - WORLD.mausoleumPos.z) < 14.0) continue;
+      if (Math.hypot(x - WORLD.monolithPos.x, z - WORLD.monolithPos.z) < 10.5) continue;
       if (Math.hypot(x - WORLD.architectPos.x, z - WORLD.architectPos.z) < 16.0) continue;
 
       const scale = 0.85 + rng() * 0.65;

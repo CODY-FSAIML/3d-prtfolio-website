@@ -1,15 +1,14 @@
 interface OpeningTitleProps {
   visible: boolean;
   onEnter: () => void;
-  onSkip: () => void;
 }
 
 /**
  * Hero opening personal branding sequence:
  * Smoke-inspired typography reveal placing Ravi Sankar at the center of the experience,
- * with non-blocking scroll pass-through and explicit Enter / Skip controls.
+ * with non-blocking scroll pass-through and Enter My World CTA.
  */
-export function OpeningTitle({ visible, onEnter, onSkip }: OpeningTitleProps) {
+export function OpeningTitle({ visible, onEnter }: OpeningTitleProps) {
   return (
     <div className={`opening-title-wrap${visible ? '' : ' is-hidden'}`} aria-hidden={!visible}>
       <div className="opening-hero-content">
@@ -40,12 +39,6 @@ export function OpeningTitle({ visible, onEnter, onSkip }: OpeningTitleProps) {
           <span className="opening-scroll-stem" />
         </div>
       </div>
-
-      {visible && (
-        <button type="button" className="skip-intro-btn" onClick={onSkip}>
-          Skip Experience
-        </button>
-      )}
     </div>
   );
 }

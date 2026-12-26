@@ -14,7 +14,7 @@ export const MODEL_PATHS = {
 
 /**
  * Refined dark-fantasy cinematic palette:
- * Obsidian black · Desaturated midnight slate · Ash grey · Warm amber · Restrained crimson.
+ * Obsidian black · Desaturated midnight slate · Ash grey · Ivory · Muted amber · Restrained crimson · Muted gold.
  */
 export const PALETTE = {
   skyZenith: '#030406',
@@ -32,10 +32,11 @@ export const PALETTE = {
   taillight: '#c91c2a',
   crimsonEnergy: '#a81e2c',
   cryptAmber: '#e3873b',
+  ivoryGold: '#d8b46c',
 } as const;
 
 /**
- * Six interconnected cinematic chapters (~60–90s deliberate scrolling).
+ * Final 7-chapter exhibition journey.
  */
 export interface ChapterDef {
   id: string;
@@ -43,15 +44,17 @@ export interface ChapterDef {
   title: string;
   start: number;
   end: number;
+  projectId?: 'tomato-live' | 'gridlock' | 'ghost-protocol' | 'local-code-ai';
 }
 
 export const CHAPTERS: ChapterDef[] = [
-  { id: 'awakening', roman: 'I', title: 'The Awakening', start: 0.0, end: 0.16 },
-  { id: 'unknown', roman: 'II', title: 'Into the Unknown', start: 0.16, end: 0.34 },
-  { id: 'discovery', roman: 'III', title: 'The First Discovery', start: 0.34, end: 0.50 },
-  { id: 'crossing', roman: 'IV', title: 'The Crossing', start: 0.50, end: 0.68 },
-  { id: 'protocol', roman: 'V', title: 'Ghost Protocol', start: 0.68, end: 0.86 },
-  { id: 'architect', roman: 'VI', title: 'The Architect', start: 0.86, end: 1.0 },
+  { id: 'awakening', roman: '01', title: 'The Awakening', start: 0.0, end: 0.135 },
+  { id: 'unknown', roman: '02', title: 'Into the Unknown', start: 0.135, end: 0.275 },
+  { id: 'tomato-live', roman: '03', title: 'The Crimson Monument', start: 0.275, end: 0.425, projectId: 'tomato-live' },
+  { id: 'gridlock', roman: '04', title: 'The Broken Crossing', start: 0.425, end: 0.585, projectId: 'gridlock' },
+  { id: 'ghost-protocol', roman: '05', title: 'The Forbidden Mausoleum', start: 0.585, end: 0.75, projectId: 'ghost-protocol' },
+  { id: 'local-code-ai', roman: '06', title: 'The Hidden Intelligence', start: 0.75, end: 0.895, projectId: 'local-code-ai' },
+  { id: 'architect', roman: '07', title: 'The Architect', start: 0.895, end: 1.0 },
 ];
 
 /**
@@ -64,20 +67,24 @@ export const WORLD = {
   gatePillarOffset: 7.0,
   gatePillarHeight: 8.8,
 
-  // Chapter III — Supernatural Tombstone Monument clearing (curves gracefully to +X side)
+  // Chapter 03 — Tomato Live (The Crimson Monument)
   discoveryPos: new THREE.Vector3(16.5, 0.85, -86),
 
-  // Chapter IV — Ruined Gothic Stone Bridge over sunken mist ravine
+  // Chapter 04 — Gridlock 2.0 (The Broken Crossing — bridge + emergent miniature traffic city)
   bridgeStartZ: -116,
   bridgeEndZ: -164,
   bridgeY: 1.65,
   ravineDepth: -11.5,
+  gridlockCityPos: new THREE.Vector3(15.5, 1.45, -140),
 
-  // Chapter V — Monumental Mausoleum courtyard (offset slightly to left so road sweeps past into Summit)
+  // Chapter 05 — Ghost Protocol (The Forbidden Mausoleum)
   mausoleumPos: new THREE.Vector3(-11.5, 2.55, -208),
   mausoleumScale: 3.45,
 
-  // Chapter VI — The Architect final summit ritual altar
+  // Chapter 06 — Local Code AI (The Hidden Intelligence — ancient golden monolith)
+  monolithPos: new THREE.Vector3(14.0, 3.32, -236),
+
+  // Chapter 07 — The Architect (final circular obsidian portal)
   architectPos: new THREE.Vector3(0, 4.15, -262),
 
   // Distant pale ash-silver supermoon aligned behind the final destination
@@ -88,45 +95,44 @@ export const TIMELINE = {
   bikeStartU: 0.032,
   bikeEndU: 0.968,
   // Iron gate opens before the motorcycle arrives
-  gateOpenStart: 0.06,
-  gateOpenEnd: 0.145,
+  gateOpenStart: 0.055,
+  gateOpenEnd: 0.13,
   introDuration: 3.2,
 } as const;
 
-/**
- * Continuous CatmullRomCurve3 connecting all six chapters seamlessly.
- * Notice how each stretch introduces distinct elevation, curvature, and sightlines.
- */
 export const ROAD_CONTROL_POINTS: THREE.Vector3[] = [
-  // Ch I: The Awakening (straight ceremonial approach through colossal gate)
+  // Ch 01: The Awakening
   new THREE.Vector3(0, 0, 30),
   new THREE.Vector3(0, 0, 20),
   new THREE.Vector3(0, 0, 10),
   new THREE.Vector3(0, 0, 0),
   new THREE.Vector3(0.4, 0.05, -14),
 
-  // Ch II: Into the Unknown (dense winding haunted forest S-curves)
+  // Ch 02: Into the Unknown
   new THREE.Vector3(6.8, 0.22, -32),
   new THREE.Vector3(-4.2, 0.45, -52),
 
-  // Ch III: The First Discovery (sweeping arc around the supernatural tombstone monument)
+  // Ch 03: The Crimson Monument (Tomato Live)
   new THREE.Vector3(2.8, 0.72, -72),
   new THREE.Vector3(6.4, 0.85, -88),
   new THREE.Vector3(1.5, 1.18, -106),
 
-  // Ch IV: The Crossing (straight span across the ruined gothic stone bridge over the ravine)
+  // Ch 04: The Broken Crossing (Gridlock 2.0)
   new THREE.Vector3(0, 1.65, -118),
   new THREE.Vector3(0, 1.65, -140),
   new THREE.Vector3(0, 1.65, -162),
 
-  // Ch V: Ghost Protocol (sweeping approach framing the awakening monumental mausoleum)
+  // Ch 05: The Forbidden Mausoleum (Ghost Protocol)
   new THREE.Vector3(4.8, 2.05, -182),
   new THREE.Vector3(4.2, 2.55, -206),
-  new THREE.Vector3(2.5, 3.05, -228),
 
-  // Ch VI: The Architect (ascends onto the high obsidian summit overlook altar)
-  new THREE.Vector3(0, 3.85, -246),
-  new THREE.Vector3(0, 4.15, -260),
+  // Ch 06: The Hidden Intelligence (Local Code AI)
+  new THREE.Vector3(2.5, 3.05, -228),
+  new THREE.Vector3(1.2, 3.65, -242),
+
+  // Ch 07: The Architect
+  new THREE.Vector3(0, 4.02, -254),
+  new THREE.Vector3(0, 4.15, -264),
   new THREE.Vector3(0, 4.15, -270),
 ];
 

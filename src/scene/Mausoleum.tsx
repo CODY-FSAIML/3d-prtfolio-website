@@ -3,27 +3,38 @@ import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { MODEL_PATHS, PALETTE, WORLD } from '../config/sceneConfig';
-import { createGlowDiscTexture, createGothicStoneTextures } from '../utils/proceduralTextures';
-import { smoothstep } from '../utils/seededRandom';
+import { createGlowDiscTexture, createGothicStoneTextures, createSoftSmokeTexture } from '../utils/proceduralTextures';
+import { createSeededRandom } from '../utils/seededRandom';
 import type { ScrollStateRef } from '../hooks/useScrollTimeline';
+import { evaluateMonument, MONUMENT_RANGES } from './monuments/monumentState';
 import { WallLantern } from './Lanterns';
 
 interface MausoleumProps {
   scrollStateRef: React.MutableRefObject<ScrollStateRef>;
   enableShadows: boolean;
+  lowQuality: boolean;
 }
 
 /**
- * Chapter V — Ghost Protocol.
- * Massive weathered gothic mausoleum positioned beside the sweeping approach road.
- * Its arched entrance awakens dynamically with supernatural amber-crimson light
- * and flickering braziers as the riderless motorcycle draws near.
+ * Chapter 05 — The Forbidden Mausoleum (Ghost Protocol — SIH 2026).
+ * Preserves the monumental mausoleum GLB + braziers + lanterns, adding:
+ * - Animated opening crypt double-doors & escaping silver-black smoke veil.
+ * - Levitating architectural shards.
+ * - Emerging monochrome/silver/crimson cybersecurity intelligence network graph:
+ *   instanced host nodes, communication edges, animated data packets & anomalous
+ *   node highlights.
  */
-export function Mausoleum({ scrollStateRef, enableShadows }: MausoleumProps) {
+export function Mausoleum({ scrollStateRef, enableShadows, lowQuality }: MausoleumProps) {
   const { scene } = useGLTF(MODEL_PATHS.mausoleum);
   const groupRef = useRef<THREE.Group>(null);
+  const doorLeftRef = useRef<THREE.Group>(null);
+  const doorRightRef = useRef<THREE.Group>(null);
+  const networkRef = useRef<THREE.Group>(null);
+  const nodesRef = useRef<THREE.InstancedMesh>(null);
+  const packetsRef = useRef<THREE.InstancedMesh>(null);
+  const shardsRef = useRef<THREE.Group>(null);
+  const cryptSmokeRef = useRef<THREE.Sprite>(null);
   const cryptLightRef = useRef<THREE.PointLight>(null);
-  const cryptPlaneMatRef = useRef<THREE.MeshBasicMaterial>(null);
   const brazierLeftRef = useRef<THREE.PointLight>(null);
   const brazierRightRef = useRef<THREE.PointLight>(null);
   const flameLeftRef = useRef<THREE.Sprite>(null);
@@ -34,6 +45,7 @@ export function Mausoleum({ scrollStateRef, enableShadows }: MausoleumProps) {
     () => createGlowDiscTexture('rgba(255, 198, 128, 0.92)', 'rgba(185, 58, 28, 0)'),
     []
   );
+  const smokeTex = useMemo(() => createSoftSmokeTexture(), []);
 
   const prepared = useMemo(() => {
     const clone = scene.clone(true);
@@ -60,40 +72,152 @@ export function Mausoleum({ scrollStateRef, enableShadows }: MausoleumProps) {
     return clone;
   }, [scene, enableShadows]);
 
+  // Ghost Protocol host-communication graph (instanced nodes + edges + animated packets)
+  const graph = useMemo(() => {
+    const rng = createSeededRandom(2026);
+    const nodeCount = lowQuality ? 14 : 24;
+    const positions: THREE.Vector3[] = [];
+    for (let i = 0; i < nodeCount; i++) {
+      const a = (i / nodeCount) * Math.PI * 2;
+      const r = 1.6 + rng() * 3.1;
+      const y = (rng() - 0.5) * 3.4;
+      positions.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
+    }
+    const edges: Array<[number, number]> = [];
+    const linePts: number[] = [];
+    for (let i = 0; i < nodeCount; i++) {
+      const j = (i + 1) % nodeCount;
+      const k = (i + 5) % nodeCount;
+      edges.push([i, j]);
+      linePts.push(
+        positions[i].x, positions[i].y, positions[i].z,
+        positions[j].x, positions[j].y, positions[j].z
+      );
+      if (i % 2 === 0) {
+        edges.push([i, k]);
+        linePts.push(
+          positions[i].x, positions[i].y, positions[i].z,
+          positions[k].x, positions[k].y, positions[k].z
+        );
+      }
+    }
+
+    const lineGeo = new THREE.BufferGeometry();
+    lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(linePts, 3));
+
+    const nodeGeo = new THREE.OctahedronGeometry(0.16, 0);
+    const nodeMat = new THREE.MeshBasicMaterial({ color: '#d0d5dd', toneMapped: false });
+
+    const packetGeo = new THREE.SphereGeometry(0.085, 6, 6);
+    const packetMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 0.36, 0.42), toneMapped: false });
+
+    // Anomalous nodes highlighted subtly in crimson
+    const anomalyIdx = new Set([2, 9, 17]);
+
+    return { positions, edges, lineGeo, nodeGeo, nodeMat, packetGeo, packetMat, anomalyIdx };
+  }, [lowQuality]);
+
+  const shards = useMemo(() => {
+    const rng = createSeededRandom(7070);
+    return Array.from({ length: lowQuality ? 4 : 8 }, (_, i) => ({
+      x: (rng() - 0.5) * 14,
+      y: 3.5 + rng() * 9,
+      z: 6 + rng() * 4,
+      s: 0.25 + rng() * 0.4,
+      phase: rng() * Math.PI * 2,
+    }));
+  }, [lowQuality]);
+
+  const _dummy = useMemo(() => new THREE.Object3D(), []);
+  const _pColor = useMemo(() => new THREE.Color(), []);
+  const _pktPos = useMemo(() => new THREE.Vector3(), []);
+
   useEffect(() => {
+    if (nodesRef.current) {
+      graph.positions.forEach((pt, i) => {
+        _dummy.position.copy(pt);
+        _dummy.scale.setScalar(graph.anomalyIdx.has(i) ? 1.55 : 0.9);
+        _dummy.updateMatrix();
+        nodesRef.current!.setMatrixAt(i, _dummy.matrix);
+        _pColor.set(graph.anomalyIdx.has(i) ? '#d6323e' : '#c6cdd6');
+        nodesRef.current!.setColorAt(i, _pColor);
+      });
+      nodesRef.current.instanceMatrix.needsUpdate = true;
+      if (nodesRef.current.instanceColor) nodesRef.current.instanceColor.needsUpdate = true;
+      nodesRef.current.computeBoundingSphere();
+    }
     return () => {
-      stoneTex.dispose();
-      flameTex.dispose();
+      graph.lineGeo.dispose();
+      graph.nodeGeo.dispose();
+      graph.nodeMat.dispose();
+      graph.packetGeo.dispose();
+      graph.packetMat.dispose();
     };
-  }, [stoneTex, flameTex]);
+  }, [graph, _dummy, _pColor]);
 
   useFrame(({ clock }) => {
     const p = scrollStateRef.current.smoothProgress;
-    if (groupRef.current) {
-      groupRef.current.visible = p > 0.44;
-    }
-    if (p <= 0.44) return;
+    const ev = evaluateMonument(p, MONUMENT_RANGES['ghost-protocol']);
+    if (groupRef.current) groupRef.current.visible = ev.visible;
+    if (!ev.visible) return;
 
     const t = clock.getElapsedTime();
-    const awaken = smoothstep(0.62, 0.78, p);
-    const f1 = 0.9 + Math.sin(t * 6.4) * 0.08 + Math.cos(t * 11.1) * 0.04;
-    const f2 = 0.9 + Math.sin(t * 5.8 + 1.9) * 0.08 + Math.cos(t * 12.7) * 0.05;
+    const f1 = 0.9 + Math.sin(t * 6.4) * 0.08;
+    const f2 = 0.9 + Math.sin(t * 5.8 + 1.9) * 0.08;
+
+    // Swing ancient dark iron crypt doors open smoothly
+    if (doorLeftRef.current) doorLeftRef.current.rotation.y = -ev.openLevel * 1.42;
+    if (doorRightRef.current) doorRightRef.current.rotation.y = ev.openLevel * 1.42;
 
     if (cryptLightRef.current) {
-      cryptLightRef.current.intensity = (6 + awaken * 56) * (0.94 + Math.sin(t * 2.1) * 0.06);
+      cryptLightRef.current.intensity = (6 + ev.awakenLevel * 44) * (0.94 + Math.sin(t * 2.1) * 0.06);
     }
-    if (cryptPlaneMatRef.current) {
-      cryptPlaneMatRef.current.opacity = 0.08 + awaken * 0.56;
+    if (cryptSmokeRef.current) {
+      cryptSmokeRef.current.material.opacity = 0.06 + ev.openLevel * 0.34;
+      cryptSmokeRef.current.scale.set(5 + ev.openLevel * 3.5, 4.5 + ev.openLevel * 2.2, 1);
     }
-    if (brazierLeftRef.current) brazierLeftRef.current.intensity = 24 * awaken * f1;
-    if (brazierRightRef.current) brazierRightRef.current.intensity = 24 * awaken * f2;
+
+    // Orbiting digital intelligence graph emerging outside the opened doorway
+    if (networkRef.current) {
+      networkRef.current.visible = ev.manifestLevel > 0.02;
+      if (networkRef.current.visible) {
+        networkRef.current.rotation.y = t * 0.22;
+        networkRef.current.scale.setScalar(0.3 + ev.manifestLevel * 0.72);
+        networkRef.current.position.z = 5.4 + ev.manifestLevel * 5.6;
+
+        if (packetsRef.current) {
+          const pktCount = Math.min(graph.edges.length, 16);
+          for (let i = 0; i < pktCount; i++) {
+            const [a, b] = graph.edges[i];
+            const u = (t * (0.35 + (i % 3) * 0.14) + i * 0.19) % 1;
+            _pktPos.lerpVectors(graph.positions[a], graph.positions[b], u);
+            _dummy.position.copy(_pktPos);
+            _dummy.scale.setScalar(1.0);
+            _dummy.updateMatrix();
+            packetsRef.current.setMatrixAt(i, _dummy.matrix);
+          }
+          packetsRef.current.instanceMatrix.needsUpdate = true;
+        }
+      }
+    }
+
+    if (shardsRef.current) {
+      shardsRef.current.children.forEach((child, i) => {
+        const s = shards[i];
+        child.position.y = s.y + ev.openLevel * (0.9 + Math.sin(t * 1.1 + s.phase) * 0.55);
+        child.rotation.y = t * 0.4 + s.phase;
+      });
+    }
+
+    if (brazierLeftRef.current) brazierLeftRef.current.intensity = 22 * ev.awakenLevel * f1;
+    if (brazierRightRef.current) brazierRightRef.current.intensity = 22 * ev.awakenLevel * f2;
     if (flameLeftRef.current) {
-      flameLeftRef.current.scale.set(2.3 * f1 * Math.max(0.2, awaken), 2.9 * f1 * Math.max(0.2, awaken), 1);
-      flameLeftRef.current.material.opacity = 0.78 * awaken;
+      flameLeftRef.current.scale.set(2.2 * f1 * Math.max(0.2, ev.awakenLevel), 2.8 * f1 * Math.max(0.2, ev.awakenLevel), 1);
+      flameLeftRef.current.material.opacity = 0.78 * ev.awakenLevel;
     }
     if (flameRightRef.current) {
-      flameRightRef.current.scale.set(2.3 * f2 * Math.max(0.2, awaken), 2.9 * f2 * Math.max(0.2, awaken), 1);
-      flameRightRef.current.material.opacity = 0.78 * awaken;
+      flameRightRef.current.scale.set(2.2 * f2 * Math.max(0.2, ev.awakenLevel), 2.8 * f2 * Math.max(0.2, ev.awakenLevel), 1);
+      flameRightRef.current.material.opacity = 0.78 * ev.awakenLevel;
     }
   });
 
@@ -120,23 +244,9 @@ export function Mausoleum({ scrollStateRef, enableShadows }: MausoleumProps) {
         <meshBasicMaterial color={[2.5, 1.1, 0.32]} toneMapped={false} />
       </mesh>
       <sprite ref={flameRef} position={[0, 2.85, 0]} scale={[2.3, 2.9, 1]}>
-        <spriteMaterial
-          map={flameTex}
-          color="#e88a3e"
-          transparent
-          opacity={0}
-          depthWrite={false}
-          blending={THREE.AdditiveBlending}
-        />
+        <spriteMaterial map={flameTex} color="#e88a3e" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} />
       </sprite>
-      <pointLight
-        ref={lightRef}
-        position={[0, 3.0, 0]}
-        color={PALETTE.lanternFlame}
-        intensity={0}
-        distance={22}
-        decay={1.8}
-      />
+      <pointLight ref={lightRef} position={[0, 3.0, 0]} color={PALETTE.lanternFlame} intensity={0} distance={22} decay={1.8} />
     </group>
   );
 
@@ -145,9 +255,8 @@ export function Mausoleum({ scrollStateRef, enableShadows }: MausoleumProps) {
       ref={groupRef}
       position={[WORLD.mausoleumPos.x, WORLD.mausoleumPos.y - 0.1, WORLD.mausoleumPos.z]}
       rotation={[0, 0.46, 0]}
-      name="monumental_mausoleum"
+      name="ghost_protocol_mausoleum"
     >
-      {/* Stepped ashlar terrace */}
       <mesh position={[0, 0.25, 1.5]} receiveShadow={enableShadows} castShadow={enableShadows}>
         <boxGeometry args={[21.5, 0.55, 19.0]} />
         <meshStandardMaterial map={stoneTex.map} roughnessMap={stoneTex.roughnessMap} bumpMap={stoneTex.bumpMap} bumpScale={0.14} roughness={0.88} />
@@ -157,37 +266,62 @@ export function Mausoleum({ scrollStateRef, enableShadows }: MausoleumProps) {
         <meshStandardMaterial map={stoneTex.map} roughnessMap={stoneTex.roughnessMap} roughness={0.86} />
       </mesh>
 
-      {/* Scaled Hero Mausoleum */}
       <group position={[0, 0.78, 0]} scale={WORLD.mausoleumScale}>
         <primitive object={prepared} />
       </group>
 
-      {/* Awakening supernatural crypt doorway glow veil */}
-      <mesh position={[0, 3.6, 5.15]}>
-        <planeGeometry args={[2.8, 5.2]} />
-        <meshBasicMaterial
-          ref={cryptPlaneMatRef}
-          map={flameTex}
-          color="#d94e32"
-          transparent
-          opacity={0.08}
-          depthWrite={false}
-          blending={THREE.AdditiveBlending}
+      {/* Hinged iron crypt double-doors framing the forbidden entrance */}
+      <group position={[-1.4, 0.8, 5.25]} ref={doorLeftRef}>
+        <mesh position={[0.7, 2.4, 0]}>
+          <boxGeometry args={[1.38, 4.8, 0.18]} />
+          <meshStandardMaterial color="#181a1f" metalness={0.86} roughness={0.38} />
+        </mesh>
+      </group>
+      <group position={[1.4, 0.8, 5.25]} ref={doorRightRef}>
+        <mesh position={[-0.7, 2.4, 0]}>
+          <boxGeometry args={[1.38, 4.8, 0.18]} />
+          <meshStandardMaterial color="#181a1f" metalness={0.86} roughness={0.38} />
+        </mesh>
+      </group>
+
+      {/* Escaping silver-black crypt smoke */}
+      <sprite ref={cryptSmokeRef} position={[0, 3.2, 6.2]} scale={[5.2, 4.5, 1]}>
+        <spriteMaterial map={smokeTex} color="#8c929c" transparent opacity={0.1} depthWrite={false} />
+      </sprite>
+
+      {/* Emerging Ghost Protocol host-communication network graph */}
+      <group ref={networkRef} position={[0, 4.4, 10.2]} visible={false}>
+        <instancedMesh ref={nodesRef} args={[graph.nodeGeo, graph.nodeMat, graph.positions.length]} />
+        <lineSegments geometry={graph.lineGeo}>
+          <lineBasicMaterial color="#9aa3b0" transparent opacity={0.55} />
+        </lineSegments>
+        <instancedMesh
+          ref={packetsRef}
+          args={[graph.packetGeo, graph.packetMat, Math.min(graph.edges.length, 16)]}
         />
-      </mesh>
+      </group>
+
+      {/* Subtle levitating architectural fragments */}
+      <group ref={shardsRef}>
+        {shards.map((s, i) => (
+          <mesh key={i} position={[s.x, s.y, s.z]} scale={s.s}>
+            <dodecahedronGeometry args={[1, 0]} />
+            <meshStandardMaterial color="#34383f" roughness={0.86} metalness={0.14} />
+          </mesh>
+        ))}
+      </group>
 
       <pointLight
         ref={cryptLightRef}
         position={[0, 4.4, 6.2]}
-        color={PALETTE.cryptAmber}
-        intensity={12}
-        distance={32}
-        decay={1.6}
+        color="#c93640"
+        intensity={10}
+        distance={30}
+        decay={1.65}
       />
 
       <Brazier x={-6.0} lightRef={brazierLeftRef} flameRef={flameLeftRef} />
       <Brazier x={6.0} lightRef={brazierRightRef} flameRef={flameRightRef} />
-
       <WallLantern position={[-6.8, 4.9, 5.2]} rotation={[0, Math.PI, 0]} scale={0.032} flickerOffset={0.7} />
       <WallLantern position={[6.8, 4.9, 5.2]} rotation={[0, Math.PI, 0]} scale={0.032} flickerOffset={2.2} />
     </group>

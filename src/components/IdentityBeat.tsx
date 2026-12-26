@@ -7,42 +7,38 @@ interface DimensionDef {
   end: number;
 }
 
-/**
- * The four dimensions of Ravi Sankar's personal identity woven quietly across
- * the cinematic chapters using lightweight HTML/CSS (zero extra 3D cost).
- */
 export const IDENTITY_DIMENSIONS: DimensionDef[] = [
   {
     id: 'phantom',
     index: '01',
     title: 'The Phantom',
     detail: 'Composed presence behind the unseen craft.',
-    start: 0.085,
-    end: 0.21,
+    start: 0.08,
+    end: 0.145,
   },
   {
     id: 'engineer',
     index: '02',
     title: 'The Engineer',
     detail: 'Backend · AI integration · Cloud infrastructure · System architecture.',
-    start: 0.27,
-    end: 0.47,
+    start: 0.155,
+    end: 0.275,
   },
   {
     id: 'innovator',
     index: '03',
     title: 'The Innovator',
-    detail: 'Original engineering builds & deliberate problem-solving.',
-    start: 0.54,
-    end: 0.74,
+    detail: 'Real-time platforms, traffic intelligence, cybersecurity & offline AI.',
+    start: 0.415,
+    end: 0.46,
   },
   {
     id: 'individual',
     index: '04',
     title: 'The Individual',
     detail: 'Discipline · Leadership · NCC · Martial arts · Music · Yoga · International scouting.',
-    start: 0.78,
-    end: 0.895,
+    start: 0.74,
+    end: 0.78,
   },
 ];
 

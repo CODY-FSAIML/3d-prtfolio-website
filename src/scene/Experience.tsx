@@ -14,7 +14,9 @@ import { DeadForest } from './DeadForest';
 import { Tombstones } from './Tombstones';
 import { RuinedBridge } from './RuinedBridge';
 import { DiscoveryMonument } from './DiscoveryMonument';
+import { GridlockCity } from './GridlockCity';
 import { Mausoleum } from './Mausoleum';
+import { LocalCodeMonolith } from './LocalCodeMonolith';
 import { ArchitectAltar } from './ArchitectAltar';
 import { EnvironmentalDebris } from './EnvironmentalDebris';
 import { GhostSilhouettes } from './GhostSilhouettes';
@@ -229,14 +231,25 @@ export function Experience({
         <DiscoveryMonument
           scrollStateRef={scrollStateRef}
           enableShadows={profile.enableShadows}
+          lowQuality={profile.tier === 'low'}
         />
         <RuinedBridge
           scrollStateRef={scrollStateRef}
           enableShadows={profile.enableShadows}
         />
+        <GridlockCity
+          scrollStateRef={scrollStateRef}
+          lowQuality={profile.tier === 'low'}
+        />
         <Mausoleum
           scrollStateRef={scrollStateRef}
           enableShadows={profile.enableShadows}
+          lowQuality={profile.tier === 'low'}
+        />
+        <LocalCodeMonolith
+          scrollStateRef={scrollStateRef}
+          enableShadows={profile.enableShadows}
+          lowQuality={profile.tier === 'low'}
         />
         <ArchitectAltar
           scrollStateRef={scrollStateRef}

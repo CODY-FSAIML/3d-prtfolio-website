@@ -118,12 +118,17 @@ export function getTerrainHeight(x: number, z: number): number {
     height = height * (1 - ravineFactor) + gorgeFloor * ravineFactor;
   }
 
-  // Chapter V: monumental mausoleum raised terrace
+  // Chapter 05: monumental mausoleum raised terrace
   const mDist = Math.hypot(x - WORLD.mausoleumPos.x, z - WORLD.mausoleumPos.z);
   const mausoleumMask = 1 - smoothstep(12.5, 24, mDist);
   height = height * (1 - mausoleumMask) + WORLD.mausoleumPos.y * mausoleumMask;
 
-  // Chapter VI: elevated circular cliff overlook for The Architect
+  // Chapter 06: flattened clearing for the Local Code AI monolith
+  const lDist = Math.hypot(x - WORLD.monolithPos.x, z - WORLD.monolithPos.z);
+  const monolithMask = 1 - smoothstep(8.5, 16.5, lDist);
+  height = height * (1 - monolithMask) + WORLD.monolithPos.y * monolithMask;
+
+  // Chapter 07: elevated circular cliff overlook for The Architect
   const aDist = Math.hypot(x - WORLD.architectPos.x, z - WORLD.architectPos.z);
   const archMask = 1 - smoothstep(12.0, 22.0, aDist);
   height = height * (1 - archMask) + WORLD.architectPos.y * archMask;

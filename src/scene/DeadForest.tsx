@@ -136,8 +136,9 @@ export function DeadForest({ count, enableShadows }: DeadForestProps) {
       // Clear Discovery Monument dais
       if (Math.hypot(x - WORLD.discoveryPos.x, z - WORLD.discoveryPos.z) < 13.5) continue;
 
-      // Clear Mausoleum courtyard & sightline
+      // Clear Mausoleum courtyard & Local Code AI monolith clearing
       if (Math.hypot(x - WORLD.mausoleumPos.x, z - WORLD.mausoleumPos.z) < 17.5) continue;
+      if (Math.hypot(x - WORLD.monolithPos.x, z - WORLD.monolithPos.z) < 12.5) continue;
 
       // Clear Architect cliff overlook
       if (Math.hypot(x - WORLD.architectPos.x, z - WORLD.architectPos.z) < 20.5) continue;
