@@ -4,34 +4,22 @@ interface OpeningTitleProps {
 }
 
 /**
- * Hero opening personal branding sequence:
- * Smoke-inspired typography reveal placing Ravi Sankar at the center of the experience,
- * with non-blocking scroll pass-through and Enter My World CTA.
+ * Unobstructed opening control layer:
+ * Keeps the motorcycle and 3D world-space PNG typography 100% visible,
+ * providing only a minimal bottom-anchored Enter My World action & Scroll cue.
  */
 export function OpeningTitle({ visible, onEnter }: OpeningTitleProps) {
   return (
-    <div className={`opening-title-wrap${visible ? '' : ' is-hidden'}`} aria-hidden={!visible}>
-      <div className="opening-hero-content">
-        <p className="opening-role">Software Engineering · Backend · AI Integration · Cloud Infrastructure</p>
-        <h1 className="opening-brand">Ravi Sankar</h1>
-        <p className="opening-tagline">Architect of the Unseen.</p>
-
-        <div className="opening-statement-block">
-          <p className="opening-statement">
-            Beyond the interface. Beneath the complexity. Engineering the unseen.
-          </p>
-        </div>
-
-        <div className="opening-cta-row">
-          <button
-            type="button"
-            className="primary-cta-btn"
-            onClick={onEnter}
-            tabIndex={visible ? 0 : -1}
-          >
-            Enter My World.
-          </button>
-        </div>
+    <div className={`opening-title-wrap is-unobstructed${visible ? '' : ' is-hidden'}`} aria-hidden={!visible}>
+      <div className="opening-bottom-bar">
+        <button
+          type="button"
+          className="primary-cta-btn"
+          onClick={onEnter}
+          tabIndex={visible ? 0 : -1}
+        >
+          Enter My World.
+        </button>
 
         <div className="opening-actions">
           <span className="opening-scroll-whisper">Scroll to Begin</span>

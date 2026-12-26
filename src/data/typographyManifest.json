@@ -13,12 +13,19 @@
     "aspect": 15.0312,
     "bytes": 29169
   },
+  "ch01-role": {
+    "url": "/typography/ch01-role.png",
+    "width": 1051,
+    "height": 102,
+    "aspect": 10.3039,
+    "bytes": 55652
+  },
   "ch01-statement": {
     "url": "/typography/ch01-statement.png",
-    "width": 845,
-    "height": 110,
-    "aspect": 7.6818,
-    "bytes": 50300
+    "width": 804,
+    "height": 105,
+    "aspect": 7.6571,
+    "bytes": 47797
   },
   "ch02-title": {
     "url": "/typography/ch02-title.png",
@@ -50,10 +57,10 @@
   },
   "tomato-live-chapter": {
     "url": "/typography/tomato-live-chapter.png",
-    "width": 1088,
-    "height": 55,
-    "aspect": 19.7818,
-    "bytes": 27858
+    "width": 1242,
+    "height": 63,
+    "aspect": 19.7143,
+    "bytes": 30901
   },
   "tomato-live-title": {
     "url": "/typography/tomato-live-title.png",
@@ -85,10 +92,10 @@
   },
   "gridlock-chapter": {
     "url": "/typography/gridlock-chapter.png",
-    "width": 1021,
-    "height": 54,
-    "aspect": 18.9074,
-    "bytes": 29454
+    "width": 1179,
+    "height": 63,
+    "aspect": 18.7143,
+    "bytes": 34158
   },
   "gridlock-title": {
     "url": "/typography/gridlock-title.png",
@@ -120,10 +127,10 @@
   },
   "ghost-protocol-chapter": {
     "url": "/typography/ghost-protocol-chapter.png",
-    "width": 1165,
-    "height": 55,
-    "aspect": 21.1818,
-    "bytes": 34993
+    "width": 985,
+    "height": 104,
+    "aspect": 9.4712,
+    "bytes": 47111
   },
   "ghost-protocol-title": {
     "url": "/typography/ghost-protocol-title.png",
@@ -155,10 +162,10 @@
   },
   "local-code-ai-chapter": {
     "url": "/typography/local-code-ai-chapter.png",
-    "width": 1132,
-    "height": 55,
-    "aspect": 20.5818,
-    "bytes": 26612
+    "width": 898,
+    "height": 104,
+    "aspect": 8.6346,
+    "bytes": 39521
   },
   "local-code-ai-title": {
     "url": "/typography/local-code-ai-title.png",

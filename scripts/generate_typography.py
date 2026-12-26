@@ -155,11 +155,21 @@ def main():
         tracking=11,
         max_width_px=1100,
     )
+    manifest["ch01-role"] = render_png(
+        "ch01-role.png",
+        [data["identity"]["role"]],
+        SERIF_PATH,
+        36,
+        IVORY,
+        AMBER_GLOW,
+        tracking=2,
+        max_width_px=1140,
+    )
     manifest["ch01-statement"] = render_png(
         "ch01-statement.png",
         [data["identity"]["statement"]],
         SERIF_PATH,
-        36,
+        34,
         SILVER,
         SILVER_GLOW,
         tracking=2,
@@ -217,18 +227,18 @@ def main():
         "local-code-ai": (216, 180, 108),
     }
 
-    for proj in data["projects"]:
+    for idx, proj in enumerate(data["projects"], start=1):
         pid = proj["id"]
         glow = accent_map.get(pid, AMBER_GLOW)
         manifest[f"{pid}-chapter"] = render_png(
             f"{pid}-chapter.png",
-            [f"CHAPTER {proj['chapterRoman']}  ·  {proj['chapterTitle']}"],
+            [f"PROJECT 0{idx} / 04  ·  {proj['chapterTitle']}"],
             CINZEL_PATH,
-            34,
+            36,
             GOLD if pid != "ghost-protocol" else SILVER,
             glow,
             tracking=8,
-            max_width_px=980,
+            max_width_px=1080,
         )
         manifest[f"{pid}-title"] = render_png(
             f"{pid}-title.png",

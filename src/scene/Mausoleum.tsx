@@ -311,11 +311,16 @@ export function Mausoleum({ scrollStateRef, enableShadows, lowQuality }: Mausole
         ))}
       </group>
 
+      {/* Restrained silver-white doorway illumination & subtle crimson anomalous core */}
+      <mesh position={[0, 3.3, 4.95]}>
+        <planeGeometry args={[2.5, 4.8]} />
+        <meshBasicMaterial color="#d8e0ec" transparent opacity={0.38} depthWrite={false} blending={THREE.AdditiveBlending} />
+      </mesh>
       <pointLight
         ref={cryptLightRef}
         position={[0, 4.4, 6.2]}
-        color="#c93640"
-        intensity={10}
+        color="#d4dce8"
+        intensity={12}
         distance={30}
         decay={1.65}
       />

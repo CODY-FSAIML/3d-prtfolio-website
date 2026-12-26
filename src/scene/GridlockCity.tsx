@@ -21,7 +21,9 @@ interface GridlockCityProps {
  */
 export function GridlockCity({ scrollStateRef, lowQuality }: GridlockCityProps) {
   const groupRef = useRef<THREE.Group>(null);
+  const lidRef = useRef<THREE.Group>(null);
   const cityRiseRef = useRef<THREE.Group>(null);
+  const crackMatRef = useRef<THREE.MeshBasicMaterial>(null);
   const bldgsRef = useRef<THREE.InstancedMesh>(null);
   const carsRef = useRef<THREE.InstancedMesh>(null);
   const hotspotsRef = useRef<THREE.Group>(null);
@@ -113,6 +115,17 @@ export function GridlockCity({ scrollStateRef, lowQuality }: GridlockCityProps) 
 
     const t = clock.getElapsedTime();
 
+    if (lidRef.current) {
+      // Ancient stone monument capstone glows amber, separates & levitates upward
+      lidRef.current.position.y = 0.55 + ev.openLevel * 4.4 + Math.sin(t * 1.1) * 0.08 * ev.openLevel;
+      lidRef.current.rotation.y = ev.openLevel * 0.12;
+      lidRef.current.scale.setScalar(1 - ev.manifestLevel * 0.18);
+    }
+
+    if (crackMatRef.current) {
+      crackMatRef.current.opacity = 0.1 + ev.awakenLevel * 0.85;
+    }
+
     if (cityRiseRef.current) {
       // Smoothly rises out of the obsidian plinth beside the ruined bridge
       cityRiseRef.current.position.y = -2.4 + ev.openLevel * 2.55;
@@ -172,6 +185,23 @@ export function GridlockCity({ scrollStateRef, lowQuality }: GridlockCityProps) 
         <boxGeometry args={[13.2, 0.45, 13.2]} />
         <meshStandardMaterial color="#181a1e" roughness={0.74} metalness={0.22} />
       </mesh>
+      {/* Amber energy crack seam around monument opening */}
+      <mesh position={[0, 0.39, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[5.8, 6.05, 4]} />
+        <meshBasicMaterial ref={crackMatRef} color="#e0984c" transparent opacity={0.15} toneMapped={false} />
+      </mesh>
+
+      {/* Levitating ancient stone capstone / monument lid */}
+      <group ref={lidRef} position={[0, 0.55, 0]}>
+        <mesh>
+          <boxGeometry args={[11.6, 0.52, 11.6]} />
+          <meshStandardMaterial map={stoneTex.map} roughnessMap={stoneTex.roughnessMap} roughness={0.84} color="#282a30" />
+        </mesh>
+        <mesh position={[0, 0.42, 0]}>
+          <boxGeometry args={[8.2, 0.38, 8.2]} />
+          <meshStandardMaterial color="#222429" roughness={0.86} />
+        </mesh>
+      </group>
 
       {/* Rising miniature traffic network */}
       <group ref={cityRiseRef} position={[0, -2.4, 0]}>

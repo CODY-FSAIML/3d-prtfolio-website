@@ -150,7 +150,19 @@
   color: rgba(202, 198, 190, 0.48);
 }
 
-/* Opening hero personal branding — smoke-inspired reveal */
+/* Unobstructed opening hero — keeps motorcycle 100% visible */
+.opening-title-wrap.is-unobstructed {
+  background: linear-gradient(180deg, rgba(3, 4, 6, 0) 72%, rgba(3, 4, 6, 0.52) 100%);
+  padding-bottom: max(2.2rem, 5vh);
+}
+
+.opening-bottom-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.1rem;
+  animation: smokeReveal 1.8s ease 0.5s both;
+}
 .opening-title-wrap {
   position: fixed;
   inset: 0;
@@ -1298,22 +1310,71 @@
   }
 }
 
-/* Unboxed restrained floating spatial project controls (replaces static left sidebar) */
+/* Prominent unboxed floating spatial project actions */
 .spatial-project-bar {
   position: fixed;
-  bottom: max(2.15rem, env(safe-area-inset-bottom));
+  bottom: max(2.2rem, env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
   z-index: 26;
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.72rem;
+  max-width: calc(100vw - 2rem);
+  padding: 0.4rem 0.6rem;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.96);
+  animation: chapterFade 0.65s ease both;
+}
+
+.spatial-bar-primary {
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0.55rem 0.75rem;
-  max-width: calc(100vw - 2.4rem);
-  padding: 0.35rem 0.5rem;
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.96);
-  animation: chapterFade 0.7s ease both;
+  gap: 0.75rem 1.25rem;
+}
+
+.spatial-bar-secondary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.spatial-cta-primary,
+.spatial-cta-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 40px;
+  padding: 0.42rem 0.95rem;
+  text-decoration: none;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.66rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  transition: color 0.25s ease, border-color 0.25s ease, transform 0.25s ease, background 0.25s ease;
+}
+
+.spatial-cta-primary,
+.spatial-cta-secondary.is-emphasized {
+  color: #f6f2e8;
+  border-bottom: 1px solid var(--proj-accent, #d9944e);
+  background: rgba(8, 10, 14, 0.48);
+}
+
+.spatial-cta-secondary {
+  color: rgba(232, 228, 218, 0.88);
+  border-bottom: 1px solid rgba(224, 220, 210, 0.28);
+}
+
+.spatial-cta-primary:hover,
+.spatial-cta-secondary:hover {
+  color: #ffffff;
+  border-bottom-color: #ffffff;
+  transform: translateY(-1px);
 }
 
 .spatial-action-link {

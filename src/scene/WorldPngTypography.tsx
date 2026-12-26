@@ -9,37 +9,46 @@ interface WorldPngTypographyProps {
 
 /**
  * Authored world-space transparent PNG typography anchored across all 7 chapters.
- * - Large dramatic Roman serif titles (25–45% viewport width in exploration framing).
- * - Progressive storytelling: Chapter -> Title -> Subtitle -> Complete Description -> Highlights.
- * - Bounded texture loading: each chapter's PNGs load only when approaching its prepareStart.
+ * - Opening sequence leaves the motorcycle completely unobstructed at scroll=0, then
+ *   progressively reveals RAVI SANKAR, Architect of the Unseen, role & statement in 3D space.
+ * - All 4 projects display PROJECT 01..04 / 04, title, subtitle, full description & highlights.
  */
 export function WorldPngTypography({ scrollStateRef, isMobile }: WorldPngTypographyProps) {
   return (
     <group name="world_png_typography">
-      {/* ================= CHAPTER 01 — THE AWAKENING ================= */}
+      {/* ================= CHAPTER 01 — THE AWAKENING (Unobstructed Hero) ================= */}
       <SpectralPngPlane
         assetKey="ch01-name"
-        position={[0, 5.65, 3.6]}
-        width={11.2}
-        range={[0.0, 0.012, 0.06, 0.115, 0.165]}
+        position={[0, 6.25, 3.6]}
+        width={11.4}
+        range={[0.0, 0.015, 0.055, 0.115, 0.165]}
         scrollStateRef={scrollStateRef}
         isMobile={isMobile}
         edgeColor="#d9964e"
       />
       <SpectralPngPlane
         assetKey="ch01-tagline"
-        position={[0, 4.15, 3.6]}
+        position={[0, 4.85, 3.6]}
         width={7.4}
-        range={[0.0, 0.028, 0.075, 0.115, 0.165]}
+        range={[0.0, 0.03, 0.07, 0.115, 0.165]}
         scrollStateRef={scrollStateRef}
         isMobile={isMobile}
         edgeColor="#d9964e"
       />
       <SpectralPngPlane
+        assetKey="ch01-role"
+        position={[0, 3.85, 3.6]}
+        width={8.4}
+        range={[0.0, 0.045, 0.085, 0.118, 0.165]}
+        scrollStateRef={scrollStateRef}
+        isMobile={isMobile}
+        edgeColor="#e2d9c8"
+      />
+      <SpectralPngPlane
         assetKey="ch01-statement"
-        position={[0, 2.95, 3.6]}
+        position={[0, 2.9, 3.6]}
         width={7.8}
-        range={[0.0, 0.045, 0.09, 0.118, 0.165]}
+        range={[0.0, 0.058, 0.095, 0.12, 0.165]}
         scrollStateRef={scrollStateRef}
         isMobile={isMobile}
         edgeColor="#c6cdd6"
@@ -86,12 +95,12 @@ export function WorldPngTypography({ scrollStateRef, isMobile }: WorldPngTypogra
         edgeColor="#bcc4d0"
       />
 
-      {/* ================= CHAPTER 03 — TOMATO LIVE (CRIMSON MONUMENT) ================= */}
+      {/* ================= PROJECT 01 / 04 — TOMATO LIVE ================= */}
       <SpectralPngPlane
         assetKey="tomato-live-chapter"
-        position={[WORLD.discoveryPos.x - 1.2, WORLD.discoveryPos.y + 8.35, WORLD.discoveryPos.z + 1.2]}
+        position={[WORLD.discoveryPos.x - 1.2, WORLD.discoveryPos.y + 8.45, WORLD.discoveryPos.z + 1.2]}
         rotation={[0, -0.45, 0]}
-        width={7.4}
+        width={7.6}
         range={[0.2, 0.265, 0.305, 0.405, 0.455]}
         scrollStateRef={scrollStateRef}
         isMobile={isMobile}
@@ -99,7 +108,7 @@ export function WorldPngTypography({ scrollStateRef, isMobile }: WorldPngTypogra
       />
       <SpectralPngPlane
         assetKey="tomato-live-title"
-        position={[WORLD.discoveryPos.x - 1.2, WORLD.discoveryPos.y + 7.15, WORLD.discoveryPos.z + 1.2]}
+        position={[WORLD.discoveryPos.x - 1.2, WORLD.discoveryPos.y + 7.2, WORLD.discoveryPos.z + 1.2]}
         rotation={[0, -0.45, 0]}
         width={9.6}
         range={[0.2, 0.275, 0.315, 0.405, 0.455]}
@@ -109,7 +118,7 @@ export function WorldPngTypography({ scrollStateRef, isMobile }: WorldPngTypogra
       />
       <SpectralPngPlane
         assetKey="tomato-live-sub"
-        position={[WORLD.discoveryPos.x - 1.2, WORLD.discoveryPos.y + 6.0, WORLD.discoveryPos.z + 1.2]}
+        position={[WORLD.discoveryPos.x - 1.2, WORLD.discoveryPos.y + 6.05, WORLD.discoveryPos.z + 1.2]}
         rotation={[0, -0.45, 0]}
         width={7.6}
         range={[0.21, 0.29, 0.33, 0.405, 0.455]}
@@ -138,12 +147,12 @@ export function WorldPngTypography({ scrollStateRef, isMobile }: WorldPngTypogra
         edgeColor="#e0894a"
       />
 
-      {/* ================= CHAPTER 04 — GRIDLOCK 2.0 (PRIMARY VALIDATION) ================= */}
+      {/* ================= PROJECT 02 / 04 — GRIDLOCK 2.0 ================= */}
       <SpectralPngPlane
         assetKey="gridlock-chapter"
-        position={[WORLD.gridlockCityPos.x - 1.0, WORLD.gridlockCityPos.y + 8.5, WORLD.gridlockCityPos.z + 0.8]}
+        position={[WORLD.gridlockCityPos.x - 1.0, WORLD.gridlockCityPos.y + 8.6, WORLD.gridlockCityPos.z + 0.8]}
         rotation={[0, -0.35, 0]}
-        width={7.6}
+        width={7.8}
         range={[0.35, 0.42, 0.46, 0.565, 0.615]}
         scrollStateRef={scrollStateRef}
         isMobile={isMobile}
@@ -151,7 +160,7 @@ export function WorldPngTypography({ scrollStateRef, isMobile }: WorldPngTypogra
       />
       <SpectralPngPlane
         assetKey="gridlock-title"
-        position={[WORLD.gridlockCityPos.x - 1.0, WORLD.gridlockCityPos.y + 7.25, WORLD.gridlockCityPos.z + 0.8]}
+        position={[WORLD.gridlockCityPos.x - 1.0, WORLD.gridlockCityPos.y + 7.35, WORLD.gridlockCityPos.z + 0.8]}
         rotation={[0, -0.35, 0]}
         width={9.8}
         range={[0.35, 0.43, 0.47, 0.565, 0.615]}
@@ -161,7 +170,7 @@ export function WorldPngTypography({ scrollStateRef, isMobile }: WorldPngTypogra
       />
       <SpectralPngPlane
         assetKey="gridlock-sub"
-        position={[WORLD.gridlockCityPos.x - 1.0, WORLD.gridlockCityPos.y + 6.05, WORLD.gridlockCityPos.z + 0.8]}
+        position={[WORLD.gridlockCityPos.x - 1.0, WORLD.gridlockCityPos.y + 6.1, WORLD.gridlockCityPos.z + 0.8]}
         rotation={[0, -0.35, 0]}
         width={8.2}
         range={[0.36, 0.445, 0.485, 0.565, 0.615]}
@@ -190,12 +199,12 @@ export function WorldPngTypography({ scrollStateRef, isMobile }: WorldPngTypogra
         edgeColor="#d9964e"
       />
 
-      {/* ================= CHAPTER 05 — GHOST PROTOCOL (MAUSOLEUM) ================= */}
+      {/* ================= PROJECT 03 / 04 — GHOST PROTOCOL ================= */}
       <SpectralPngPlane
         assetKey="ghost-protocol-chapter"
-        position={[WORLD.mausoleumPos.x + 2.4, WORLD.mausoleumPos.y + 10.6, WORLD.mausoleumPos.z + 6.8]}
+        position={[WORLD.mausoleumPos.x + 2.4, WORLD.mausoleumPos.y + 10.7, WORLD.mausoleumPos.z + 6.8]}
         rotation={[0, 0.46, 0]}
-        width={8.0}
+        width={8.2}
         range={[0.51, 0.58, 0.62, 0.725, 0.775]}
         scrollStateRef={scrollStateRef}
         isMobile={isMobile}
@@ -203,7 +212,7 @@ export function WorldPngTypography({ scrollStateRef, isMobile }: WorldPngTypogra
       />
       <SpectralPngPlane
         assetKey="ghost-protocol-title"
-        position={[WORLD.mausoleumPos.x + 2.4, WORLD.mausoleumPos.y + 9.3, WORLD.mausoleumPos.z + 6.8]}
+        position={[WORLD.mausoleumPos.x + 2.4, WORLD.mausoleumPos.y + 9.4, WORLD.mausoleumPos.z + 6.8]}
         rotation={[0, 0.46, 0]}
         width={10.4}
         range={[0.51, 0.59, 0.63, 0.725, 0.775]}
@@ -213,7 +222,7 @@ export function WorldPngTypography({ scrollStateRef, isMobile }: WorldPngTypogra
       />
       <SpectralPngPlane
         assetKey="ghost-protocol-sub"
-        position={[WORLD.mausoleumPos.x + 2.4, WORLD.mausoleumPos.y + 8.05, WORLD.mausoleumPos.z + 6.8]}
+        position={[WORLD.mausoleumPos.x + 2.4, WORLD.mausoleumPos.y + 8.1, WORLD.mausoleumPos.z + 6.8]}
         rotation={[0, 0.46, 0]}
         width={8.4}
         range={[0.52, 0.605, 0.645, 0.725, 0.775]}
@@ -242,12 +251,12 @@ export function WorldPngTypography({ scrollStateRef, isMobile }: WorldPngTypogra
         edgeColor="#c93640"
       />
 
-      {/* ================= CHAPTER 06 — LOCAL CODE AI (MONOLITH) ================= */}
+      {/* ================= PROJECT 04 / 04 — LOCAL CODE AI ================= */}
       <SpectralPngPlane
         assetKey="local-code-ai-chapter"
-        position={[WORLD.monolithPos.x - 0.8, WORLD.monolithPos.y + 10.6, WORLD.monolithPos.z + 0.6]}
+        position={[WORLD.monolithPos.x - 0.8, WORLD.monolithPos.y + 10.7, WORLD.monolithPos.z + 0.6]}
         rotation={[0, -0.35, 0]}
-        width={7.8}
+        width={8.0}
         range={[0.67, 0.74, 0.78, 0.872, 0.915]}
         scrollStateRef={scrollStateRef}
         isMobile={isMobile}
@@ -255,7 +264,7 @@ export function WorldPngTypography({ scrollStateRef, isMobile }: WorldPngTypogra
       />
       <SpectralPngPlane
         assetKey="local-code-ai-title"
-        position={[WORLD.monolithPos.x - 0.8, WORLD.monolithPos.y + 9.4, WORLD.monolithPos.z + 0.6]}
+        position={[WORLD.monolithPos.x - 0.8, WORLD.monolithPos.y + 9.45, WORLD.monolithPos.z + 0.6]}
         rotation={[0, -0.35, 0]}
         width={9.8}
         range={[0.67, 0.75, 0.79, 0.872, 0.915]}
