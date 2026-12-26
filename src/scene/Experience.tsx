@@ -1,6 +1,6 @@
-import { Suspense, useEffect, useMemo, useRef } from 'react';
+import { memo, Suspense, useLayoutEffect, useMemo, useRef } from 'react';
 import { useGLTF } from '@react-three/drei';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { MODEL_PATHS_LOW, PALETTE, ROAD_CURVE, WORLD } from '../config/sceneConfig';
 import { getTerrainHeight, isInRavine } from '../utils/terrainMath';
@@ -39,32 +39,52 @@ interface ExperienceProps {
   scrollStateRef: React.MutableRefObject<ScrollStateRef>;
 }
 
-function ShaderPrecompiler() {
-  const { gl, scene, camera } = useThree();
-  const compiledRef = useRef(false);
-  useEffect(() => {
-    if (compiledRef.current) return;
-    compiledRef.current = true;
-    const id = window.setTimeout(() => {
-      const anyGl = gl as unknown as {
-        compileAsync?: (s: THREE.Scene, c: THREE.Camera) => Promise<unknown>;
-        compile: (s: THREE.Scene, c: THREE.Camera) => void;
-      };
-      if (typeof anyGl.compileAsync === 'function') {
-        anyGl.compileAsync(scene, camera).catch(() => {
-          try {
-            anyGl.compile(scene, camera);
-          } catch {}
-        });
-      } else {
-        try {
-          anyGl.compile(scene, camera);
-        } catch {}
+// Changing the number of point lights recompiles every lit material.
+// Preserve the animated lights in their groups and render through fixed slots.
+function ChapterLights() {
+  const sources = useRef<THREE.PointLight[]>([]);
+  const slots = useMemo(() => Array.from({ length: 8 }, () => new THREE.PointLight(0, 0)), []);
+  const group = useRef<THREE.Group>(null);
+  useLayoutEffect(() => {
+    const lights = sources.current;
+    group.current!.parent!.traverse(node => {
+      if (node instanceof THREE.PointLight && node.parent !== group.current && node.layers.isEnabled(0)) {
+        node.layers.disable(0);
+        lights.push(node);
       }
-    }, 100);
-    return () => window.clearTimeout(id);
-  }, [gl, scene, camera]);
-  return null;
+    });
+    return () => {
+      lights.forEach(light => light.layers.enable(0));
+      lights.length = 0;
+    };
+  }, [slots]);
+
+  // Keep the nearest active lights when chapters overlap.
+  const position = useMemo(() => new THREE.Vector3(), []);
+  useFrame(({ camera }) => {
+    const lights = sources.current;
+    for (const light of lights) {
+      let parent: THREE.Object3D | null = light;
+      while (parent?.visible) parent = parent.parent;
+      light.userData.cameraDistance = parent || !light.intensity
+        ? Infinity
+        : light.getWorldPosition(position).distanceToSquared(camera.position);
+    }
+    lights.sort((a, b) => a.userData.cameraDistance - b.userData.cameraDistance);
+    slots.forEach((slot, i) => {
+      const light = lights[i];
+      if (!light || !Number.isFinite(light.userData.cameraDistance)) {
+        slot.intensity = 0;
+        return;
+      }
+      slot.position.setFromMatrixPosition(light.matrixWorld);
+      slot.color.copy(light.color);
+      slot.intensity = light.intensity;
+      slot.distance = light.distance;
+      slot.decay = light.decay;
+    });
+  });
+  return <group ref={group}>{slots.map(light => <primitive key={light.uuid} object={light} />)}</group>;
 }
 
 /**
@@ -181,7 +201,7 @@ function AvenueLanternPosts({
  * Zero FBO post-processing, zero Environment cubemap passes, zero dynamic shadow maps,
  * ultra-light LOD GLBs, distance fog, and progressive transparent PNG world typography.
  */
-export function Experience({ profile, onDprChange, scrollStateRef }: ExperienceProps) {
+export const Experience = memo(function Experience({ profile, onDprChange, scrollStateRef }: ExperienceProps) {
   const bikeWorldPoseRef = useRef({
     position: new THREE.Vector3(0, 0, 20),
     forward: new THREE.Vector3(0, 0, -1),
@@ -235,7 +255,7 @@ export function Experience({ profile, onDprChange, scrollStateRef }: ExperienceP
           enableHeadlightShadow={false}
           lowQuality
         />
-        <ShaderPrecompiler />
+        <ChapterLights />
       </Suspense>
 
       <Atmosphere
@@ -252,4 +272,4 @@ export function Experience({ profile, onDprChange, scrollStateRef }: ExperienceP
       />
     </>
   );
-}
+});

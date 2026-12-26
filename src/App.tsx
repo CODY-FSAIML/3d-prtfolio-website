@@ -124,7 +124,7 @@ export function App() {
   }
 
   const chapter = CHAPTERS[activeChapterIdx] || CHAPTERS[0];
-  const showFinale = sceneReady && uiProgress >= 0.92;
+  const showFinale = sceneReady && uiProgress >= 0.941;
   const activeScrollProject =
     !modalProject && sceneReady && hasScrolled && !showFinale
       ? PROJECTS.find((proj) => evaluateMonument(uiProgress, MONUMENT_RANGES[proj.id]).uiLevel > 0.35) || null

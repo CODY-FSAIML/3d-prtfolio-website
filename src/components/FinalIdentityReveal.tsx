@@ -1,5 +1,3 @@
-import { useEffect, useState } from 'react';
-
 interface FinalIdentityRevealProps {
   visible: boolean;
   onContact: () => void;
@@ -15,20 +13,6 @@ const PORTRAIT_URL = '/images/ravi-portrait.jpeg';
  * with zero rectangular borders.
  */
 export function FinalIdentityReveal({ visible, onContact, onReplay }: FinalIdentityRevealProps) {
-  const [portraitReady, setPortraitReady] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    const img = new Image();
-    img.src = PORTRAIT_URL;
-    const onLoad = () => active && setPortraitReady(true);
-    img.addEventListener('load', onLoad);
-    return () => {
-      active = false;
-      img.removeEventListener('load', onLoad);
-    };
-  }, []);
-
   if (!visible) return null;
 
   return (
@@ -41,7 +25,9 @@ export function FinalIdentityReveal({ visible, onContact, onReplay }: FinalIdent
           <img
             src={PORTRAIT_URL}
             alt="V. V. S. Ravi Sankar"
-            className={`portrait-photo-blend${portraitReady ? ' is-loaded' : ''}`}
+            className="portrait-photo-blend"
+            width={1172}
+            height={1197}
             loading="eager"
             decoding="async"
           />
