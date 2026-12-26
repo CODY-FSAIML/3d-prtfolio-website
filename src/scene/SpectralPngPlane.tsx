@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import typographyManifest from '../data/typographyManifest.json';
@@ -19,7 +19,6 @@ interface SpectralPngPlaneProps {
 }
 
 const sharedPlane = new THREE.PlaneGeometry(1, 1);
-const _loader = new THREE.TextureLoader();
 
 export function SpectralPngPlane({
   assetKey,
@@ -32,7 +31,7 @@ export function SpectralPngPlane({
   const entry = typographyManifest[assetKey];
   const meshRef = useRef<THREE.Mesh>(null);
   const matRef = useRef<THREE.ShaderMaterial>(null);
-  const [prep, rIn, rFull, rHoldEnd, rOut] = range;
+  const [, rIn, rFull, rHoldEnd, rOut] = range;
   const uniforms = useMemo(
     () => ({
       uMap: { value: null as THREE.Texture | null },
@@ -41,49 +40,12 @@ export function SpectralPngPlane({
     []
   );
 
-  // Own one request per active interval. Array props change on UI renders.
-  const loading = useRef(false);
-  const retryAfter = useRef(0);
-  const generation = useRef(0);
-  useEffect(() => () => {
-    generation.current++;
-    loading.current = false;
-    uniforms.uMap.value?.dispose();
-    uniforms.uMap.value = null;
-  }, [uniforms, entry.url]);
-
-  useFrame(({ gl }) => {
+  useFrame(() => {
     const p = scrollStateRef.current.smoothProgress;
     const mesh = meshRef.current;
-    if (!mesh) return;
-    const map = uniforms.uMap;
-    mesh.visible = !!map.value && p >= rIn && p <= rOut;
-    if (p < prep || p > rOut + .08) {
-      if (map.value || loading.current) {
-        generation.current++;
-        loading.current = false;
-        map.value?.dispose();
-        map.value = null;
-      }
-      return;
-    }
-    if (!map.value && !loading.current && performance.now() >= retryAfter.current) {
-      loading.current = true;
-      const id = generation.current;
-      _loader.load(entry.url, tex => {
-        if (generation.current !== id) return tex.dispose();
-        tex.colorSpace = THREE.SRGBColorSpace;
-        map.value = tex;
-        loading.current = false;
-        gl.initTexture(tex);
-      }, undefined, () => {
-        if (generation.current !== id) return;
-        loading.current = false;
-        retryAfter.current = performance.now() + 3000;
-      });
-    }
-    if (!mesh.visible || !matRef.current) return;
-    matRef.current.uniforms.uMap.value = map.value;
+    if (!mesh || !matRef.current) return;
+    mesh.visible = !!matRef.current.uniforms.uMap.value && p >= rIn && p <= rOut;
+    if (!mesh.visible) return;
     const reveal = smoothstep(rIn, rFull, p);
     const fadeOut = 1 - smoothstep(rHoldEnd, rOut, p);
     const opacity = reveal * fadeOut;
@@ -99,6 +61,7 @@ export function SpectralPngPlane({
   return (
     <mesh
       ref={meshRef}
+      userData={{ inscription: entry.url, range }}
       geometry={sharedPlane}
       visible={false}
       renderOrder={3}

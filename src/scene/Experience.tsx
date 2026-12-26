@@ -1,3 +1,4 @@
+import { ScenePreparation } from './ScenePreparation';
 import { memo, Suspense, useLayoutEffect, useMemo, useRef } from 'react';
 import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
@@ -34,6 +35,7 @@ useGLTF.preload(MODEL_PATHS_LOW.deadTree);
 useGLTF.preload(MODEL_PATHS_LOW.lantern);
 
 interface ExperienceProps {
+  onPreparation: (percent: number) => void;
   profile: DeviceProfile;
   onDprChange: (dpr: number) => void;
   scrollStateRef: React.MutableRefObject<ScrollStateRef>;
@@ -87,30 +89,16 @@ function ChapterLights() {
   return <group ref={group}>{slots.map(light => <primitive key={light.uuid} object={light} />)}</group>;
 }
 
-/**
- * Progressive chapter GLB preloader: prepares Tombstone ahead of Ch 03 and
- * Mausoleum ahead of Ch 05 without loading everything at startup.
- */
-function ProgressiveAssetPreloader({
-  scrollStateRef,
-}: {
-  scrollStateRef: React.MutableRefObject<ScrollStateRef>;
-}) {
-  const preloadedTomb = useRef(false);
-  const preloadedMausoleum = useRef(false);
-
-  useFrame(() => {
-    const p = scrollStateRef.current.smoothProgress;
-    if (!preloadedTomb.current && p > 0.14) {
-      preloadedTomb.current = true;
-      useGLTF.preload(MODEL_PATHS_LOW.tombstone);
-    }
-    if (!preloadedMausoleum.current && p > 0.42) {
-      preloadedMausoleum.current = true;
-      useGLTF.preload(MODEL_PATHS_LOW.mausoleum);
-    }
-  });
-  return null;
+// Resolve cached opening GLBs before requesting the two later models in order.
+// Avoid rebuilding procedural scene resources on each Suspense retry.
+function ModelGate({ children }: { children: React.ReactNode }) {
+  useGLTF(MODEL_PATHS_LOW.motorcycle);
+  useGLTF(MODEL_PATHS_LOW.gate);
+  useGLTF(MODEL_PATHS_LOW.deadTree);
+  useGLTF(MODEL_PATHS_LOW.lantern);
+  useGLTF(MODEL_PATHS_LOW.tombstone);
+  useGLTF(MODEL_PATHS_LOW.mausoleum);
+  return children;
 }
 
 function AvenueLanternPosts({
@@ -202,7 +190,7 @@ function AvenueLanternPosts({
  * Zero FBO post-processing, zero Environment cubemap passes, zero dynamic shadow maps,
  * ultra-light LOD GLBs, distance fog, and progressive transparent PNG world typography.
  */
-export const Experience = memo(function Experience({ profile, onDprChange, scrollStateRef }: ExperienceProps) {
+export const Experience = memo(function Experience({ onPreparation, profile, onDprChange, scrollStateRef }: ExperienceProps) {
   const bikeWorldPoseRef = useRef({
     position: new THREE.Vector3(0, 0, 20),
     forward: new THREE.Vector3(0, 0, -1),
@@ -226,37 +214,39 @@ export const Experience = memo(function Experience({ profile, onDprChange, scrol
         maxDpr={profile.dpr[1]}
         onDprChange={onDprChange}
       />
-      <ProgressiveAssetPreloader scrollStateRef={scrollStateRef} />
 
       <MidnightSky />
 
       <Suspense fallback={null}>
-        <CemeteryTerrain anisotropy={profile.anisotropy} enableShadows={false} />
-        <IronGate scrollStateRef={scrollStateRef} enableShadows={false} lowQuality />
-        <DeadForest count={profile.treeCount} enableShadows={false} lowQuality />
-        <Tombstones count={profile.tombstoneCount} enableShadows={false} lowQuality />
-        <EnvironmentalDebris
-          rockCount={profile.rockCount}
-          leafCount={profile.leafCount}
-          enableShadows={false}
-        />
-        <DiscoveryMonument scrollStateRef={scrollStateRef} enableShadows={false} lowQuality />
-        <RuinedBridge scrollStateRef={scrollStateRef} enableShadows={false} />
-        <GridlockCity scrollStateRef={scrollStateRef} lowQuality />
-        <Mausoleum scrollStateRef={scrollStateRef} enableShadows={false} lowQuality />
-        <LocalCodeMonolith scrollStateRef={scrollStateRef} enableShadows={false} lowQuality />
-        <ArchitectAltar scrollStateRef={scrollStateRef} enableShadows={false} />
-        <AvenueLanternPosts scrollStateRef={scrollStateRef} />
-        <GhostSilhouettes scrollStateRef={scrollStateRef} />
-        <WorldPngTypography scrollStateRef={scrollStateRef} />
-        <Motorcycle
-          scrollStateRef={scrollStateRef}
-          bikeWorldPoseRef={bikeWorldPoseRef}
-          enableShadows={false}
-          enableHeadlightShadow={false}
-          lowQuality
-        />
-        <ChapterLights />
+        <ModelGate>
+          <CemeteryTerrain anisotropy={profile.anisotropy} enableShadows={false} />
+          <IronGate scrollStateRef={scrollStateRef} enableShadows={false} lowQuality />
+          <DeadForest count={profile.treeCount} enableShadows={false} lowQuality />
+          <Tombstones count={profile.tombstoneCount} enableShadows={false} lowQuality />
+          <EnvironmentalDebris
+            rockCount={profile.rockCount}
+            leafCount={profile.leafCount}
+            enableShadows={false}
+          />
+          <DiscoveryMonument scrollStateRef={scrollStateRef} enableShadows={false} lowQuality />
+          <RuinedBridge scrollStateRef={scrollStateRef} enableShadows={false} />
+          <GridlockCity scrollStateRef={scrollStateRef} lowQuality />
+          <Mausoleum scrollStateRef={scrollStateRef} enableShadows={false} lowQuality />
+          <LocalCodeMonolith scrollStateRef={scrollStateRef} enableShadows={false} lowQuality />
+          <ArchitectAltar scrollStateRef={scrollStateRef} enableShadows={false} />
+          <AvenueLanternPosts scrollStateRef={scrollStateRef} />
+          <GhostSilhouettes scrollStateRef={scrollStateRef} />
+          <WorldPngTypography scrollStateRef={scrollStateRef} />
+          <Motorcycle
+            scrollStateRef={scrollStateRef}
+            bikeWorldPoseRef={bikeWorldPoseRef}
+            enableShadows={false}
+            enableHeadlightShadow={false}
+            lowQuality
+          />
+          <ChapterLights />
+          <ScenePreparation onProgress={onPreparation} scrollStateRef={scrollStateRef} />
+        </ModelGate>
       </Suspense>
 
       <Atmosphere

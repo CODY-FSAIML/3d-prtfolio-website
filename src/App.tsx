@@ -45,6 +45,7 @@ export function App() {
   const veilRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<AmbientAudioEngine | null>(null);
 
+  const [preparation, setPreparation] = useState(0);
   const [sceneReady, setSceneReady] = useState(false);
   const [hasScrolled, setHasScrolled] = useState(false);
   const [audioOn, setAudioOn] = useState(AmbientAudioEngine.wantsSound);
@@ -186,6 +187,7 @@ export function App() {
             }}
           >
             <Experience
+              onPreparation={setPreparation}
               profile={profile}
               onDprChange={handleDprChange}
               scrollStateRef={scrollStateRef}
@@ -198,7 +200,7 @@ export function App() {
       <div ref={veilRef} className="opening-veil" aria-hidden="true" />
 
       {/* Minimal preloader overlay */}
-      <LoadingScreen onReady={handleReady} />
+      <LoadingScreen preparation={preparation} onReady={handleReady} />
 
       {/* Minimal persistent recruiter-friendly navigation */}
       {sceneReady && (

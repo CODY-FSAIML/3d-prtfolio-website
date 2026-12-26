@@ -2,6 +2,7 @@ import { useProgress } from '@react-three/drei';
 import { useEffect, useRef, useState } from 'react';
 
 interface LoadingScreenProps {
+  preparation: number;
   onReady: () => void;
 }
 
@@ -11,31 +12,20 @@ declare global {
   }
 }
 
-export function LoadingScreen({ onReady }: LoadingScreenProps) {
-  const { active, progress, loaded, total } = useProgress();
+export function LoadingScreen({ preparation, onReady }: LoadingScreenProps) {
+  const { loaded } = useProgress();
   const [hidden, setHidden] = useState(false);
   const startRef = useRef<number>(typeof performance !== 'undefined' ? performance.now() : 0);
 
   useEffect(() => {
-    if (hidden) return;
-    const finish = () => {
-      if (typeof performance !== 'undefined') {
-        window.__RS_LOAD_MS__ = Math.round(performance.now() - startRef.current);
-      }
-      setHidden(true);
-      onReady();
-    };
-    if (!active && loaded > 0 && progress >= 99) {
-      const timer = window.setTimeout(finish, 320);
-      return () => window.clearTimeout(timer);
-    }
-    const safety = window.setTimeout(() => {
-      if (!active && progress >= 100) finish();
-    }, 1500);
-    return () => window.clearTimeout(safety);
-  }, [active, progress, loaded, hidden, onReady]);
+    if (hidden || preparation < 100) return;
+    window.__RS_LOAD_MS__ = Math.round(performance.now() - startRef.current);
+    setHidden(true);
+    onReady();
+  }, [preparation, hidden, onReady]);
 
-  const pct = Math.min(100, Math.round(progress));
+  // The six model requests can finish in separate loading-manager batches.
+  const pct = Math.max(preparation, Math.min(30, loaded * 5));
 
   return (
     <div className={`loader-overlay${hidden ? ' is-hidden' : ''}`} aria-hidden={hidden}>
@@ -45,7 +35,7 @@ export function LoadingScreen({ onReady }: LoadingScreenProps) {
         <div className="loader-bar-fill" style={{ width: `${pct}%` }} />
       </div>
       <div className="loader-meta">
-        Preparing the experience... {total > 0 ? `${pct}%` : ''}
+        Preparing the experience... {pct}%
       </div>
     </div>
   );
