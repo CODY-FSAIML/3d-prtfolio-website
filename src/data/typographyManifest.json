@@ -1,0 +1,205 @@
+{
+  "ch01-name": {
+    "url": "/typography/ch01-name.png",
+    "width": 1212,
+    "height": 167,
+    "aspect": 7.2575,
+    "bytes": 79517
+  },
+  "ch01-tagline": {
+    "url": "/typography/ch01-tagline.png",
+    "width": 962,
+    "height": 64,
+    "aspect": 15.0312,
+    "bytes": 29169
+  },
+  "ch01-statement": {
+    "url": "/typography/ch01-statement.png",
+    "width": 845,
+    "height": 110,
+    "aspect": 7.6818,
+    "bytes": 50300
+  },
+  "ch02-title": {
+    "url": "/typography/ch02-title.png",
+    "width": 1224,
+    "height": 114,
+    "aspect": 10.7368,
+    "bytes": 54090
+  },
+  "ch02-backend": {
+    "url": "/typography/ch02-backend.png",
+    "width": 944,
+    "height": 155,
+    "aspect": 6.0903,
+    "bytes": 68640
+  },
+  "ch02-ai": {
+    "url": "/typography/ch02-ai.png",
+    "width": 874,
+    "height": 148,
+    "aspect": 5.9054,
+    "bytes": 61087
+  },
+  "ch02-cloud": {
+    "url": "/typography/ch02-cloud.png",
+    "width": 1116,
+    "height": 141,
+    "aspect": 7.9149,
+    "bytes": 85644
+  },
+  "tomato-live-chapter": {
+    "url": "/typography/tomato-live-chapter.png",
+    "width": 1088,
+    "height": 55,
+    "aspect": 19.7818,
+    "bytes": 27858
+  },
+  "tomato-live-title": {
+    "url": "/typography/tomato-live-title.png",
+    "width": 1039,
+    "height": 142,
+    "aspect": 7.3169,
+    "bytes": 62294
+  },
+  "tomato-live-sub": {
+    "url": "/typography/tomato-live-sub.png",
+    "width": 893,
+    "height": 70,
+    "aspect": 12.7571,
+    "bytes": 38699
+  },
+  "tomato-live-desc": {
+    "url": "/typography/tomato-live-desc.png",
+    "width": 739,
+    "height": 195,
+    "aspect": 3.7897,
+    "bytes": 102596
+  },
+  "tomato-live-highlights": {
+    "url": "/typography/tomato-live-highlights.png",
+    "width": 778,
+    "height": 344,
+    "aspect": 2.2616,
+    "bytes": 166248
+  },
+  "gridlock-chapter": {
+    "url": "/typography/gridlock-chapter.png",
+    "width": 1021,
+    "height": 54,
+    "aspect": 18.9074,
+    "bytes": 29454
+  },
+  "gridlock-title": {
+    "url": "/typography/gridlock-title.png",
+    "width": 1047,
+    "height": 142,
+    "aspect": 7.3732,
+    "bytes": 80563
+  },
+  "gridlock-sub": {
+    "url": "/typography/gridlock-sub.png",
+    "width": 881,
+    "height": 128,
+    "aspect": 6.8828,
+    "bytes": 53353
+  },
+  "gridlock-desc": {
+    "url": "/typography/gridlock-desc.png",
+    "width": 709,
+    "height": 196,
+    "aspect": 3.6173,
+    "bytes": 94176
+  },
+  "gridlock-highlights": {
+    "url": "/typography/gridlock-highlights.png",
+    "width": 758,
+    "height": 262,
+    "aspect": 2.8931,
+    "bytes": 138493
+  },
+  "ghost-protocol-chapter": {
+    "url": "/typography/ghost-protocol-chapter.png",
+    "width": 1165,
+    "height": 55,
+    "aspect": 21.1818,
+    "bytes": 34993
+  },
+  "ghost-protocol-title": {
+    "url": "/typography/ghost-protocol-title.png",
+    "width": 1363,
+    "height": 142,
+    "aspect": 9.5986,
+    "bytes": 78524
+  },
+  "ghost-protocol-sub": {
+    "url": "/typography/ghost-protocol-sub.png",
+    "width": 827,
+    "height": 128,
+    "aspect": 6.4609,
+    "bytes": 69698
+  },
+  "ghost-protocol-desc": {
+    "url": "/typography/ghost-protocol-desc.png",
+    "width": 771,
+    "height": 195,
+    "aspect": 3.9538,
+    "bytes": 115616
+  },
+  "ghost-protocol-highlights": {
+    "url": "/typography/ghost-protocol-highlights.png",
+    "width": 828,
+    "height": 221,
+    "aspect": 3.7466,
+    "bytes": 149103
+  },
+  "local-code-ai-chapter": {
+    "url": "/typography/local-code-ai-chapter.png",
+    "width": 1132,
+    "height": 55,
+    "aspect": 20.5818,
+    "bytes": 26612
+  },
+  "local-code-ai-title": {
+    "url": "/typography/local-code-ai-title.png",
+    "width": 1195,
+    "height": 142,
+    "aspect": 8.4155,
+    "bytes": 59289
+  },
+  "local-code-ai-sub": {
+    "url": "/typography/local-code-ai-sub.png",
+    "width": 652,
+    "height": 70,
+    "aspect": 9.3143,
+    "bytes": 31149
+  },
+  "local-code-ai-desc": {
+    "url": "/typography/local-code-ai-desc.png",
+    "width": 746,
+    "height": 151,
+    "aspect": 4.9404,
+    "bytes": 91390
+  },
+  "local-code-ai-highlights": {
+    "url": "/typography/local-code-ai-highlights.png",
+    "width": 784,
+    "height": 215,
+    "aspect": 3.6465,
+    "bytes": 131367
+  },
+  "ch07-name": {
+    "url": "/typography/ch07-name.png",
+    "width": 1491,
+    "height": 130,
+    "aspect": 11.4692,
+    "bytes": 60057
+  },
+  "ch07-sub": {
+    "url": "/typography/ch07-sub.png",
+    "width": 884,
+    "height": 106,
+    "aspect": 8.3396,
+    "bytes": 46398
+  }
+}

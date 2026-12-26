@@ -2,18 +2,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
 import { CHAPTERS } from './config/sceneConfig';
-import { PROJECTS, type ProjectSpec } from './data/projects';
+import { PROJECTS, SKILL_GROUPS, STORY_IDENTITY, type ProjectSpec } from './data/projects';
 import { AmbientAudioEngine } from './audio/AmbientAudioEngine';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FinalIdentityReveal } from './components/FinalIdentityReveal';
-import { IdentityBeat } from './components/IdentityBeat';
 import { LoadingScreen } from './components/LoadingScreen';
 import { OpeningTitle } from './components/OpeningTitle';
 import { ProjectBar } from './components/ProjectBar';
 import { ProjectOverlay } from './components/ProjectOverlay';
 import { QuickNav } from './components/QuickNav';
 import { ReducedExperience } from './components/ReducedExperience';
-import { useDeviceTier, type QualityMode, type QualityTier } from './hooks/useDeviceTier';
+import { useDeviceTier } from './hooks/useDeviceTier';
 import { useScrollTimeline } from './hooks/useScrollTimeline';
 import { evaluateMonument, MONUMENT_RANGES } from './scene/monuments/monumentState';
 import { Experience } from './scene/Experience';
@@ -37,10 +36,8 @@ export function App() {
   );
   const [force3D, setForce3D] = useState(false);
 
-  const [qualityMode, setQualityMode] = useState<QualityMode>('auto');
-  const [autoTier, setAutoTier] = useState<QualityTier | null>(null);
-  const [adaptiveDpr, setAdaptiveDpr] = useState<number | null>(null);
-  const profile = useDeviceTier(qualityMode, autoTier);
+  const profile = useDeviceTier();
+  const [adaptiveDpr, setAdaptiveDpr] = useState<number>(profile.dpr[1]);
 
   const trackRef = useRef<HTMLDivElement>(null);
   const progressRailRef = useRef<HTMLDivElement>(null);
@@ -66,12 +63,7 @@ export function App() {
 
   const handleReady = useCallback(() => setSceneReady(true), []);
   const handleScrolledChange = useCallback((scrolled: boolean) => setHasScrolled(scrolled), []);
-  const handleAutoDowngrade = useCallback((tier: QualityTier) => setAutoTier(tier), []);
   const handleDprChange = useCallback((dpr: number) => setAdaptiveDpr(dpr), []);
-
-  const handleLightningFlash = useCallback(() => {
-    audioRef.current?.triggerThunder();
-  }, []);
 
   const scrollStateRef = useScrollTimeline(
     sceneReady,
@@ -89,7 +81,7 @@ export function App() {
     };
   }, []);
 
-  // Low-frequency UI/audio sync (~7 Hz) — zero React re-renders inside useFrame!
+  // Low-frequency UI/audio sync (~7 Hz) — zero React re-renders inside useFrame
   useEffect(() => {
     const start = performance.now();
     const id = window.setInterval(() => {
@@ -122,13 +114,6 @@ export function App() {
     setAudioOn(enabled);
   };
 
-  const cycleQuality = () => {
-    const order: QualityMode[] = ['auto', 'low', 'balanced', 'cinematic'];
-    const next = order[(order.indexOf(qualityMode) + 1) % order.length];
-    setAdaptiveDpr(null);
-    setQualityMode(next);
-  };
-
   if (!hasWebGL) {
     return <ReducedExperience reason="no-webgl" />;
   }
@@ -138,11 +123,7 @@ export function App() {
   }
 
   const chapter = CHAPTERS[activeChapterIdx] || CHAPTERS[0];
-  const resolvedDpr: [number, number] | number =
-    adaptiveDpr !== null ? adaptiveDpr : profile.dpr;
   const showFinale = sceneReady && uiProgress >= 0.92;
-
-  // Determine which project overlay is currently active inside its monument exploration state
   const activeScrollProject =
     !modalProject && sceneReady && hasScrolled && !showFinale
       ? PROJECTS.find((proj) => evaluateMonument(uiProgress, MONUMENT_RANGES[proj.id]).uiLevel > 0.35) || null
@@ -159,19 +140,19 @@ export function App() {
         ) : (
           <Canvas
             frameloop={tabHidden ? 'never' : 'always'}
-            shadows={profile.enableShadows}
-            dpr={resolvedDpr}
+            shadows={false}
+            dpr={adaptiveDpr}
             camera={{
-              fov: profile.isMobile ? 48 : 39,
+              fov: profile.isMobile ? 50 : 40,
               near: 0.15,
               far: 540,
               position: [2.25, 1.05, 22.45],
             }}
             gl={{
-              antialias: profile.tier !== 'low',
-              powerPreference: 'high-performance',
+              antialias: true,
+              powerPreference: 'default',
               toneMapping: THREE.ACESFilmicToneMapping,
-              toneMappingExposure: 1.04,
+              toneMappingExposure: 1.08,
             }}
             onCreated={({ gl }) => {
               const canvas = gl.domElement;
@@ -186,10 +167,7 @@ export function App() {
           >
             <Experience
               profile={profile}
-              isAutoMode={qualityMode === 'auto'}
-              onAutoDowngrade={handleAutoDowngrade}
               onDprChange={handleDprChange}
-              onLightningFlash={handleLightningFlash}
               scrollStateRef={scrollStateRef}
             />
           </Canvas>
@@ -227,12 +205,7 @@ export function App() {
         onEnter={() => jumpToProgress(0.072)}
       />
 
-      {/* Four dimensions of identity woven during transition beats */}
-      {sceneReady && hasScrolled && !showFinale && !activeScrollProject && !modalProject && (
-        <IdentityBeat progress={uiProgress} />
-      )}
-
-      {/* Unboxed floating spatial controls beneath 3D world-space inscriptions */}
+      {/* Unboxed floating spatial controls paired with 3D PNG project inscriptions */}
       {activeScrollProject && (
         <ProjectBar
           key={activeScrollProject.id}
@@ -242,7 +215,7 @@ export function App() {
         />
       )}
 
-      {/* Recruiter quick-access project brief modal (does not reset scroll!) */}
+      {/* Optional deep technical architecture modal */}
       {modalProject && (
         <ProjectOverlay
           key={`modal-${modalProject.id}`}
@@ -256,13 +229,13 @@ export function App() {
         />
       )}
 
-      {/* Final destination personal identity reveal */}
+      {/* Final destination personal identity & authentic portrait reveal */}
       <FinalIdentityReveal
         visible={showFinale && !modalProject}
         onReplay={() => jumpToProgress(0)}
       />
 
-      {/* Minimal chapter progress indicator with clickable ticks (01..07) */}
+      {/* Minimal chapter progress indicator (01..07) */}
       <nav className="progress-rail" aria-label="Chapter progress">
         <div ref={progressRailRef} className="progress-rail-fill" />
         {CHAPTERS.map((c, idx) => (
@@ -289,22 +262,9 @@ export function App() {
         </div>
       )}
 
-      {/* Discreet bottom-left controls: graphics preset & spatial audio toggle */}
+      {/* Single discreet sound toggle (all graphics quality modes removed) */}
       {sceneReady && (
         <div className="corner-controls">
-          <button
-            type="button"
-            className="whisper-btn"
-            onClick={cycleQuality}
-            title="Cycle graphics preset (Auto / Low / Balanced / Cinematic)"
-          >
-            {qualityMode === 'auto'
-              ? `AUTO · ${profile.tier.toUpperCase()}`
-              : qualityMode.toUpperCase()}
-          </button>
-          <span className="whisper-sep" aria-hidden="true">
-            /
-          </span>
           <button
             type="button"
             className={`whisper-btn${audioOn ? ' is-on' : ''}`}
@@ -317,7 +277,31 @@ export function App() {
         </div>
       )}
 
-      {/* Extended scroll track (~75-100s deliberate 7-chapter exhibition) */}
+      {/* Semantic HTML representation for screen readers & SEO alongside 3D PNGs */}
+      <section className="sr-only" aria-label="Portfolio Content Summary">
+        <h1>{STORY_IDENTITY.fullName} — {STORY_IDENTITY.tagline}</h1>
+        <p>{STORY_IDENTITY.role}. {STORY_IDENTITY.education}. {STORY_IDENTITY.bio}</p>
+        <h2>Technical Skills</h2>
+        <ul>
+          {SKILL_GROUPS.map((g) => (
+            <li key={g.title}>{g.title}: {g.items.join(', ')}</li>
+          ))}
+        </ul>
+        <h2>Engineering Projects</h2>
+        {PROJECTS.map((p) => (
+          <article key={p.id}>
+            <h3>{p.name} — {p.subtitle}</h3>
+            <p>{p.description}</p>
+            <ul>
+              {p.highlights.map((h, i) => <li key={i}>{h}</li>)}
+            </ul>
+            <a href={p.githubUrl}>View Source Code</a>
+            {p.liveUrl && <a href={p.liveUrl}>Launch Live Application</a>}
+          </article>
+        ))}
+      </section>
+
+      {/* Extended scroll track */}
       <div ref={trackRef} className="scroll-track" aria-hidden="true" />
     </ErrorBoundary>
   );

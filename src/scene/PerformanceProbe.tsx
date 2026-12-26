@@ -1,6 +1,5 @@
 import { useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import type { QualityTier } from '../hooks/useDeviceTier';
 
 export interface RSPerfSnapshot {
   avgFps: number;
@@ -14,7 +13,6 @@ export interface RSPerfSnapshot {
   textures: number;
   jsHeapMB: number | null;
   dpr: number;
-  tier: QualityTier;
 }
 
 declare global {
@@ -24,29 +22,19 @@ declare global {
 }
 
 interface PerformanceProbeProps {
-  tier: QualityTier;
-  isAutoMode: boolean;
   minDpr: number;
   maxDpr: number;
-  onAutoDowngrade: (newTier: QualityTier) => void;
   onDprChange: (dpr: number) => void;
 }
 
-const RING_SIZE = 180; // ~3s of frames at 60 FPS for stable avg & 1% low measurements
+const RING_SIZE = 180;
 
 /**
- * Zero-UI frame-pacing profiler measuring avg FPS, 1% low FPS, p99 frame time,
- * draw calls, triangles, geometries, and textures via gl.info.
- * Implements adaptive DPR with hysteresis + cooldown so resolution never oscillates.
+ * Lightweight frame-pacing telemetry probe measuring avg FPS, 1% low FPS,
+ * p95/p99 frame time, draw calls, triangles, memory counts & JS heap.
+ * Adjusts internal DPR smoothly between 480p–720p with hysteresis cooldowns.
  */
-export function PerformanceProbe({
-  tier,
-  isAutoMode,
-  minDpr,
-  maxDpr,
-  onAutoDowngrade,
-  onDprChange,
-}: PerformanceProbeProps) {
+export function PerformanceProbe({ minDpr, maxDpr, onDprChange }: PerformanceProbeProps) {
   const { gl } = useThree();
   const ringRef = useRef<Float32Array>(new Float32Array(RING_SIZE));
   const sortedRef = useRef<Float32Array>(new Float32Array(RING_SIZE));
@@ -57,8 +45,7 @@ export function PerformanceProbe({
     lowStreak: 0,
     highStreak: 0,
     cooldown: 3.0,
-    downgraded: false,
-    currentDpr: Math.min(maxDpr, Math.max(minDpr, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1)),
+    currentDpr: maxDpr,
   });
 
   useFrame((_, rawDt) => {
@@ -71,7 +58,6 @@ export function PerformanceProbe({
     s.elapsed += rawDt;
     if (s.cooldown > 0) s.cooldown -= rawDt;
 
-    // Publish telemetry at ~1.25 Hz (zero hot-loop overhead)
     if (s.elapsed < 0.8) return;
     s.elapsed = 0;
 
@@ -87,13 +73,10 @@ export function PerformanceProbe({
     const avgMs = sum / count;
     const avgFps = Math.round(1000 / Math.max(1, avgMs));
 
-    // Sort only the populated slice for true 1% low / p99 frame time
     const view = sortedRef.current.subarray(0, count);
     view.sort();
-    const p95Idx = Math.min(count - 1, Math.floor(count * 0.95));
-    const p99Idx = Math.min(count - 1, Math.floor(count * 0.99));
-    const p95Ms = view[p95Idx];
-    const p99Ms = view[p99Idx];
+    const p95Ms = view[Math.min(count - 1, Math.floor(count * 0.95))];
+    const p99Ms = view[Math.min(count - 1, Math.floor(count * 0.99))];
     const low1Fps = Math.max(1, Math.round(1000 / Math.max(1, p99Ms)));
 
     const info = gl.info;
@@ -115,15 +98,13 @@ export function PerformanceProbe({
       textures: info.memory.textures,
       jsHeapMB,
       dpr: +s.currentDpr.toFixed(2),
-      tier,
     };
 
-    // Hysteresis-gated adaptive DPR (prevents rapid resolution oscillation!)
     if (s.cooldown <= 0) {
-      if (avgFps < 34 || low1Fps < 20) {
+      if (avgFps < 27 || low1Fps < 18) {
         s.lowStreak += 1;
         s.highStreak = 0;
-      } else if (avgFps > 56 && low1Fps > 38) {
+      } else if (avgFps > 54 && low1Fps > 34) {
         s.highStreak += 1;
         s.lowStreak = 0;
       } else {
@@ -133,20 +114,15 @@ export function PerformanceProbe({
 
       if (s.lowStreak >= 4) {
         s.lowStreak = 0;
-        const nextDpr = Math.max(minDpr, +(s.currentDpr - 0.15).toFixed(2));
+        const nextDpr = Math.max(minDpr, +(s.currentDpr - 0.1).toFixed(2));
         if (nextDpr < s.currentDpr - 0.01) {
           s.currentDpr = nextDpr;
-          s.cooldown = 4.5;
+          s.cooldown = 5.0;
           onDprChange(nextDpr);
-        } else if (isAutoMode && !s.downgraded && avgFps < 28) {
-          s.downgraded = true;
-          s.cooldown = 6.0;
-          if (tier === 'cinematic') onAutoDowngrade('balanced');
-          else if (tier === 'balanced') onAutoDowngrade('low');
         }
       } else if (s.highStreak >= 6) {
         s.highStreak = 0;
-        const nextDpr = Math.min(maxDpr, +(s.currentDpr + 0.1).toFixed(2));
+        const nextDpr = Math.min(maxDpr, +(s.currentDpr + 0.08).toFixed(2));
         if (nextDpr > s.currentDpr + 0.01) {
           s.currentDpr = nextDpr;
           s.cooldown = 6.0;
