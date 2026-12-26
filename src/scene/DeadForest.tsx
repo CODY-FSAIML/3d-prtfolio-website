@@ -3,7 +3,7 @@ import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { MODEL_PATHS, WORLD } from '../config/sceneConfig';
-import { getRoadProximity, getTerrainHeight } from '../utils/terrainMath';
+import { getRoadProximity, getTerrainHeight, isInRavine } from '../utils/terrainMath';
 import { createSeededRandom } from '../utils/seededRandom';
 
 interface DeadForestProps {
@@ -12,9 +12,9 @@ interface DeadForestProps {
 }
 
 /**
- * Dense gothic dead-tree forest rendered via a single GPU InstancedMesh
- * from the optimized dead_tree.glb (3,252 tris). Preserves clear sightlines
- * along the winding road, iron gate opening, and mausoleum silhouette.
+ * Dense gothic dead-tree forest spanning Chapters I–V via a single GPU InstancedMesh.
+ * Respects road clearance, deep bridge ravine, Discovery Monument clearing, Mausoleum
+ * terrace, and Architect cliff overlook sightlines.
  */
 export function DeadForest({ count, enableShadows }: DeadForestProps) {
   const { scene } = useGLTF(MODEL_PATHS.deadTree);
@@ -29,14 +29,12 @@ export function DeadForest({ count, enableShadows }: DeadForestProps) {
       if (obj instanceof THREE.Mesh && !foundGeo) {
         const g = obj.geometry.clone();
         obj.updateMatrixWorld(true);
-        // Apply node transform so tree stands upright at unit scale with base at y=0
         g.applyMatrix4(obj.matrixWorld);
         g.computeBoundingBox();
         const bb = g.boundingBox!;
         const center = new THREE.Vector3();
         bb.getCenter(center);
         g.translate(-center.x, -bb.min.y, -center.z);
-        // Normalize tree height to 1 meter so instance scale directly equals height in meters
         const h = Math.max(0.01, bb.max.y - bb.min.y);
         g.scale(1 / h, 1 / h, 1 / h);
         foundGeo = g;
@@ -44,8 +42,8 @@ export function DeadForest({ count, enableShadows }: DeadForestProps) {
         const srcMat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
         if (srcMat instanceof THREE.MeshStandardMaterial) {
           const m = srcMat.clone();
-          m.color.set('#383c42');
-          m.roughness = 0.92;
+          m.color.set('#373432');
+          m.roughness = 0.93;
           m.metalness = 0.02;
           m.side = THREE.DoubleSide;
           foundMat = m;
@@ -56,12 +54,11 @@ export function DeadForest({ count, enableShadows }: DeadForestProps) {
     const mat =
       foundMat ||
       new THREE.MeshStandardMaterial({
-        color: '#2f3339',
+        color: '#2e2d2c',
         roughness: 0.94,
         side: THREE.DoubleSide,
       });
 
-    // Subtle vertex wind sway high in the branches
     const uTime = { value: 0 };
     windShaderRef.current = uTime;
     mat.onBeforeCompile = (shader) => {
@@ -77,8 +74,8 @@ export function DeadForest({ count, enableShadows }: DeadForestProps) {
           `#include <begin_vertex>
            float swayAmt = clamp(transformed.y, 0.0, 1.0);
            swayAmt = swayAmt * swayAmt;
-           transformed.x += sin(uWindTime * 0.55 + instanceMatrix[3][0] * 0.17 + instanceMatrix[3][2] * 0.13) * 0.018 * swayAmt;
-           transformed.z += cos(uWindTime * 0.42 + instanceMatrix[3][2] * 0.19) * 0.014 * swayAmt;`
+           transformed.x += sin(uWindTime * 0.52 + instanceMatrix[3][0] * 0.17 + instanceMatrix[3][2] * 0.13) * 0.017 * swayAmt;
+           transformed.z += cos(uWindTime * 0.39 + instanceMatrix[3][2] * 0.19) * 0.013 * swayAmt;`
         );
     };
 
@@ -93,22 +90,26 @@ export function DeadForest({ count, enableShadows }: DeadForestProps) {
     const out: THREE.Matrix4[] = [];
     const dummy = new THREE.Object3D();
 
-    // Hero framing trees flanking the gate and mausoleum silhouettes
+    // Hero framing silhouettes around gate, forest tunnel, bridge edges & mausoleum
     const curated: Array<[number, number, number, number]> = [
-      [-11.8, 7.5, 13.5, 0.8],
-      [11.4, 8.2, 14.2, 2.3],
-      [-14.5, -5.0, 16.0, 1.6],
-      [14.0, -4.5, 15.2, 4.1],
-      [-10.2, -20, 14.0, 0.3],
-      [13.6, -24, 15.8, 3.2],
-      [-13.5, -118, 17.5, 1.2],
-      [13.5, -118, 18.0, 4.7],
-      [-18.0, -138, 21.0, 2.9],
-      [18.5, -136, 20.5, 5.1],
+      [-11.8, 7.5, 13.8, 0.8],
+      [11.4, 8.2, 14.5, 2.3],
+      [-14.5, -5.0, 16.5, 1.6],
+      [14.0, -4.5, 15.6, 4.1],
+      [-6.8, -22, 15.2, 0.4],
+      [13.4, -26, 16.8, 2.7],
+      [-11.8, -42, 17.5, 1.9],
+      [5.5, -48, 16.0, 4.4],
+      [-10.5, -108, 15.8, 0.9],
+      [11.2, -108, 16.4, 3.6],
+      [-12.5, -172, 17.5, 1.3],
+      [14.0, -173, 16.8, 4.1],
+      [-28.5, -206, 20.5, 2.1],
+      [18.0, -210, 19.2, 5.2],
     ];
 
     for (const [x, z, h, rotY] of curated) {
-      const y = getTerrainHeight(x, z) - 0.12;
+      const y = getTerrainHeight(x, z) - 0.14;
       dummy.position.set(x, y, z);
       dummy.rotation.set((rng() - 0.5) * 0.06, rotY, (rng() - 0.5) * 0.06);
       dummy.scale.set(h * (0.95 + rng() * 0.15), h, h * (0.95 + rng() * 0.15));
@@ -116,33 +117,36 @@ export function DeadForest({ count, enableShadows }: DeadForestProps) {
       out.push(dummy.matrix.clone());
     }
 
-    // Procedurally scatter remaining dead forest around winding road & cemetery bounds
     let attempts = 0;
-    while (out.length < count && attempts < count * 18) {
+    while (out.length < count && attempts < count * 20) {
       attempts++;
-      const z = 34 - rng() * 195; // +34 to -161
-      const xSpread = z > 0 ? 48 : 66;
+      const z = 34 - rng() * 276; // +34 to -242 (leave Architect cliff behind horizon open)
+      if (isInRavine(z) > 0.25) continue;
+
+      const xSpread = z > 0 ? 48 : 68;
       const x = (rng() - 0.5) * 2 * xSpread;
 
       const prox = getRoadProximity(x, z);
-      // Keep generous clearance from road so branches arch cinematically without blocking camera
-      if (prox.distance < 6.4) continue;
+      // Closer dense forest canopy in Ch II (-12 to -64)
+      const minClearance = z < -12 && z > -64 ? 5.6 : 6.8;
+      if (prox.distance < minClearance) continue;
 
-      // Keep clear of iron gate pillars & fence line
-      if (Math.abs(z - WORLD.gateZ) < 4.2 && Math.abs(x) < 12.5) continue;
+      if (Math.abs(z - WORLD.gateZ) < 4.5 && Math.abs(x) < 12.5) continue;
 
-      // Keep clear of mausoleum vista & courtyard
-      const mdx = x - WORLD.mausoleumPos.x;
-      const mdz = z - WORLD.mausoleumPos.z;
-      if (Math.hypot(mdx, mdz) < 16.5) continue;
-      if (z < -104 && z > -136 && Math.abs(x) < 12.0) continue;
+      // Clear Discovery Monument dais
+      if (Math.hypot(x - WORLD.discoveryPos.x, z - WORLD.discoveryPos.z) < 13.5) continue;
 
-      // Denser canopy further back, framing silhouette nicely
-      const height = 8.5 + rng() * 10.5 + (prox.distance > 18 ? 3.5 : 0);
-      const y = getTerrainHeight(x, z) - 0.18;
+      // Clear Mausoleum courtyard & sightline
+      if (Math.hypot(x - WORLD.mausoleumPos.x, z - WORLD.mausoleumPos.z) < 17.5) continue;
+
+      // Clear Architect cliff overlook
+      if (Math.hypot(x - WORLD.architectPos.x, z - WORLD.architectPos.z) < 20.5) continue;
+
+      const height = 8.8 + rng() * 11.2 + (prox.distance > 18 ? 3.5 : 0);
+      const y = getTerrainHeight(x, z) - 0.2;
 
       dummy.position.set(x, y, z);
-      dummy.rotation.set((rng() - 0.5) * 0.09, rng() * Math.PI * 2, (rng() - 0.5) * 0.09);
+      dummy.rotation.set((rng() - 0.5) * 0.1, rng() * Math.PI * 2, (rng() - 0.5) * 0.1);
       const wScale = height * (0.85 + rng() * 0.35);
       dummy.scale.set(wScale, height, wScale);
       dummy.updateMatrix();

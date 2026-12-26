@@ -8,10 +8,10 @@ interface RoadSample {
   z: number;
   tx: number;
   tz: number;
+  u: number;
 }
 
-// Pre-sampled centerline lookup for fast deterministic heightfield & prop grounding
-const SAMPLE_COUNT = 220;
+const SAMPLE_COUNT = 320;
 const ROAD_SAMPLES: RoadSample[] = [];
 const _p = new THREE.Vector3();
 const _t = new THREE.Vector3();
@@ -20,13 +20,7 @@ for (let i = 0; i <= SAMPLE_COUNT; i++) {
   const u = i / SAMPLE_COUNT;
   ROAD_CURVE.getPointAt(u, _p);
   ROAD_CURVE.getTangentAt(u, _t);
-  ROAD_SAMPLES.push({
-    x: _p.x,
-    y: _p.y,
-    z: _p.z,
-    tx: _t.x,
-    tz: _t.z,
-  });
+  ROAD_SAMPLES.push({ x: _p.x, y: _p.y, z: _p.z, tx: _t.x, tz: _t.z, u });
 }
 
 export interface RoadProximity {
@@ -36,7 +30,8 @@ export interface RoadProximity {
   closestZ: number;
   tangentX: number;
   tangentZ: number;
-  side: number; // -1 left, +1 right relative to travel direction
+  side: number;
+  u: number;
 }
 
 export function getRoadProximity(x: number, z: number): RoadProximity {
@@ -56,7 +51,6 @@ export function getRoadProximity(x: number, z: number): RoadProximity {
 
   const dx = x - best.x;
   const dz = z - best.z;
-  // Perpendicular to tangent (tx, tz) pointing right = (-tz, tx)
   const side = dx * -best.tz + dz * best.tx >= 0 ? 1 : -1;
 
   return {
@@ -67,54 +61,86 @@ export function getRoadProximity(x: number, z: number): RoadProximity {
     tangentX: best.tx,
     tangentZ: best.tz,
     side,
+    u: best.u,
   };
 }
 
-/**
- * Deterministic multi-octave organic noise (trig-based for zero allocations & speed).
- */
 function fbmHeight(x: number, z: number): number {
-  const n1 = Math.sin(x * 0.055 + 0.4) * Math.cos(z * 0.048 - 0.7);
-  const n2 = Math.sin(x * 0.13 - z * 0.09 + 1.9) * 0.45;
-  const n3 = Math.cos(x * 0.24 + z * 0.21 - 0.3) * 0.2;
+  const n1 = Math.sin(x * 0.052 + 0.4) * Math.cos(z * 0.044 - 0.7);
+  const n2 = Math.sin(x * 0.12 - z * 0.085 + 1.9) * 0.48;
+  const n3 = Math.cos(x * 0.23 + z * 0.19 - 0.3) * 0.24;
   return (n1 + n2 + n3) * 0.55 + 0.45;
 }
 
 /**
- * Computes exact ground Y height at any world (x, z).
- * Flat & flush along the road corridor, gate entrance apron, and mausoleum terrace;
- * rolling gothic mounds rise organically outside the road corridor.
+ * Returns true if (x, z) lies inside the deep sunken ravine crossed by the ruined bridge.
+ */
+export function isInRavine(z: number): number {
+  const startIn = smoothstep(WORLD.bridgeStartZ + 4, WORLD.bridgeStartZ - 10, z);
+  const endOut = 1 - smoothstep(WORLD.bridgeEndZ + 10, WORLD.bridgeEndZ - 4, z);
+  return startIn * endOut;
+}
+
+/**
+ * Computes exact ground Y height at any world (x, z) across all 6 chapters:
+ * - Flat & flush along road, gate apron, discovery monument dais, mausoleum plaza, and Architect summit.
+ * - Dramatic rolling hills framing the forest corridor.
+ * - Deep mist-choked gorge carved beneath the ruined stone bridge.
  */
 export function getTerrainHeight(x: number, z: number): number {
   const prox = getRoadProximity(x, z);
   const halfRoad = WORLD.roadWidth * 0.5;
 
-  // Gentle slope upward toward the mausoleum hill in background
-  const baseHill = smoothstep(10, -145, z) * 1.45;
+  const baseClimb = smoothstep(10, -265, z) * 4.15;
+  const roadBlend = smoothstep(halfRoad + 1.0, halfRoad + 16.0, prox.distance);
+  const outerBowl = smoothstep(20, 74, Math.abs(x)) * 6.2;
+  const ridgeBehind = smoothstep(-278, -320, z) * 14.0;
 
-  // Organic cemetery mounds rising further away from the road
-  const roadBlend = smoothstep(halfRoad + 0.9, halfRoad + 14.5, prox.distance);
-  const outerBowl = smoothstep(18, 72, Math.abs(x)) * 4.8;
-  const backRidge = smoothstep(-142, -195, z) * 12.0;
+  const natural = fbmHeight(x, z) * 3.1 + outerBowl + ridgeBehind;
+  let height = prox.roadY + (natural + (baseClimb - prox.roadY) * 0.4) * roadBlend;
 
-  const natural = fbmHeight(x, z) * 2.85 + outerBowl + backRidge;
-  let height = prox.roadY + (natural + baseHill * 0.45 - prox.roadY * 0.2) * roadBlend;
+  // Chapter I: flat iron gate apron
+  const gateMask =
+    (1 - smoothstep(3.8, 12.5, Math.abs(z - WORLD.gateZ))) *
+    (1 - smoothstep(12, 26, Math.abs(x)));
+  height = height * (1 - gateMask);
 
-  // Keep the gate line & stone pillars cleanly grounded at y = 0
-  const gateApron = 1 - smoothstep(10, 22, Math.abs(x)) * 0;
-  const gateMask = (1 - smoothstep(3.5, 11.5, Math.abs(z - WORLD.gateZ))) * (1 - smoothstep(11, 24, Math.abs(x)));
-  height = height * (1 - gateMask * gateApron);
+  // Chapter III: flattened supernatural discovery clearing
+  const dDist = Math.hypot(x - WORLD.discoveryPos.x, z - WORLD.discoveryPos.z);
+  const discoveryMask = 1 - smoothstep(10.5, 22, dDist);
+  height = height * (1 - discoveryMask) + WORLD.discoveryPos.y * discoveryMask;
 
-  // Flatten the circular mausoleum terrace crest
-  const mdx = x - WORLD.mausoleumPos.x;
-  const mdz = z - WORLD.mausoleumPos.z;
-  const mDist = Math.sqrt(mdx * mdx + mdz * mdz);
-  const mausoleumMask = 1 - smoothstep(12.5, 25, mDist);
+  // Chapter IV: carve dramatic deep abyssal ravine under the ruined gothic bridge
+  const ravineFactor = isInRavine(z);
+  if (ravineFactor > 0.001) {
+    // Ravine cuts cleanly across the world from left to right underneath the bridge span
+    const gorgeFloor = WORLD.ravineDepth + Math.sin(x * 0.08 + z * 0.06) * 1.4;
+    height = height * (1 - ravineFactor) + gorgeFloor * ravineFactor;
+  }
+
+  // Chapter V: monumental mausoleum raised terrace
+  const mDist = Math.hypot(x - WORLD.mausoleumPos.x, z - WORLD.mausoleumPos.z);
+  const mausoleumMask = 1 - smoothstep(12.5, 24, mDist);
   height = height * (1 - mausoleumMask) + WORLD.mausoleumPos.y * mausoleumMask;
 
-  // Subtle recessed edge along road shoulders so curbs read realistically
-  const shoulder = smoothstep(halfRoad - 0.1, halfRoad + 0.85, prox.distance) * (1 - smoothstep(halfRoad + 0.85, halfRoad + 2.4, prox.distance));
-  height -= shoulder * 0.045;
+  // Chapter VI: elevated circular cliff overlook for The Architect
+  const aDist = Math.hypot(x - WORLD.architectPos.x, z - WORLD.architectPos.z);
+  const archMask = 1 - smoothstep(12.0, 22.0, aDist);
+  height = height * (1 - archMask) + WORLD.architectPos.y * archMask;
+
+  // Drop cliff walls steeply beyond the Architect summit edge for heroic horizon pullback
+  if (z < -274) {
+    const drop = smoothstep(-274, -296, z);
+    height -= drop * 11.0 * (1 - smoothstep(32, 68, Math.abs(x)) * 0.45);
+  }
+
+  // Subtle recessed edge along road shoulders outside the bridge
+  if (ravineFactor < 0.25) {
+    const shoulder =
+      smoothstep(halfRoad - 0.1, halfRoad + 0.85, prox.distance) *
+      (1 - smoothstep(halfRoad + 0.85, halfRoad + 2.4, prox.distance));
+    height -= shoulder * 0.05;
+  }
 
   return height;
 }

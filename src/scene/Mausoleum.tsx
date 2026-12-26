@@ -4,21 +4,26 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { MODEL_PATHS, PALETTE, WORLD } from '../config/sceneConfig';
 import { createGlowDiscTexture, createGothicStoneTextures } from '../utils/proceduralTextures';
+import { smoothstep } from '../utils/seededRandom';
+import type { ScrollStateRef } from '../hooks/useScrollTimeline';
 import { WallLantern } from './Lanterns';
 
 interface MausoleumProps {
+  scrollStateRef: React.MutableRefObject<ScrollStateRef>;
   enableShadows: boolean;
 }
 
 /**
- * Monumental gothic mausoleum destination perched on a stepped ashlar stone
- * terrace at the crest of the winding cemetery road. Illuminated by warm amber
- * crypt light spilling through its arched doorway, flanked by flickering braziers
- * and medieval wall lanterns against the giant backlit supermoon.
+ * Chapter V — Ghost Protocol.
+ * Massive weathered gothic mausoleum positioned beside the sweeping approach road.
+ * Its arched entrance awakens dynamically with supernatural amber-crimson light
+ * and flickering braziers as the riderless motorcycle draws near.
  */
-export function Mausoleum({ enableShadows }: MausoleumProps) {
+export function Mausoleum({ scrollStateRef, enableShadows }: MausoleumProps) {
   const { scene } = useGLTF(MODEL_PATHS.mausoleum);
+  const groupRef = useRef<THREE.Group>(null);
   const cryptLightRef = useRef<THREE.PointLight>(null);
+  const cryptPlaneMatRef = useRef<THREE.MeshBasicMaterial>(null);
   const brazierLeftRef = useRef<THREE.PointLight>(null);
   const brazierRightRef = useRef<THREE.PointLight>(null);
   const flameLeftRef = useRef<THREE.Sprite>(null);
@@ -26,7 +31,7 @@ export function Mausoleum({ enableShadows }: MausoleumProps) {
 
   const stoneTex = useMemo(() => createGothicStoneTextures(4, 2), []);
   const flameTex = useMemo(
-    () => createGlowDiscTexture('rgba(255, 200, 120, 0.92)', 'rgba(255, 78, 22, 0)'),
+    () => createGlowDiscTexture('rgba(255, 198, 128, 0.92)', 'rgba(185, 58, 28, 0)'),
     []
   );
 
@@ -36,8 +41,6 @@ export function Mausoleum({ enableShadows }: MausoleumProps) {
     const box = new THREE.Box3().setFromObject(clone);
     const center = new THREE.Vector3();
     box.getCenter(center);
-
-    // Center X/Z cleanly and seat base right on y = 0
     clone.position.set(-center.x, -box.min.y, -center.z);
 
     clone.traverse((obj) => {
@@ -47,14 +50,13 @@ export function Mausoleum({ enableShadows }: MausoleumProps) {
         const srcMat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
         if (srcMat instanceof THREE.MeshStandardMaterial) {
           const m = srcMat.clone();
-          m.roughness = 0.86;
+          m.roughness = 0.87;
           m.metalness = 0.08;
-          m.color.multiplyScalar(0.92);
+          m.color.set('#969492');
           obj.material = m;
         }
       }
     });
-
     return clone;
   }, [scene, enableShadows]);
 
@@ -66,17 +68,32 @@ export function Mausoleum({ enableShadows }: MausoleumProps) {
   }, [stoneTex, flameTex]);
 
   useFrame(({ clock }) => {
+    const p = scrollStateRef.current.smoothProgress;
+    if (groupRef.current) {
+      groupRef.current.visible = p > 0.44;
+    }
+    if (p <= 0.44) return;
+
     const t = clock.getElapsedTime();
+    const awaken = smoothstep(0.62, 0.78, p);
     const f1 = 0.9 + Math.sin(t * 6.4) * 0.08 + Math.cos(t * 11.1) * 0.04;
     const f2 = 0.9 + Math.sin(t * 5.8 + 1.9) * 0.08 + Math.cos(t * 12.7) * 0.05;
-    if (cryptLightRef.current) cryptLightRef.current.intensity = 42 * (0.94 + Math.sin(t * 2.2) * 0.05);
-    if (brazierLeftRef.current) brazierLeftRef.current.intensity = 22 * f1;
-    if (brazierRightRef.current) brazierRightRef.current.intensity = 22 * f2;
+
+    if (cryptLightRef.current) {
+      cryptLightRef.current.intensity = (6 + awaken * 56) * (0.94 + Math.sin(t * 2.1) * 0.06);
+    }
+    if (cryptPlaneMatRef.current) {
+      cryptPlaneMatRef.current.opacity = 0.08 + awaken * 0.56;
+    }
+    if (brazierLeftRef.current) brazierLeftRef.current.intensity = 24 * awaken * f1;
+    if (brazierRightRef.current) brazierRightRef.current.intensity = 24 * awaken * f2;
     if (flameLeftRef.current) {
-      flameLeftRef.current.scale.set(2.3 * f1, 2.9 * f1, 1);
+      flameLeftRef.current.scale.set(2.3 * f1 * Math.max(0.2, awaken), 2.9 * f1 * Math.max(0.2, awaken), 1);
+      flameLeftRef.current.material.opacity = 0.78 * awaken;
     }
     if (flameRightRef.current) {
-      flameRightRef.current.scale.set(2.3 * f2, 2.9 * f2, 1);
+      flameRightRef.current.scale.set(2.3 * f2 * Math.max(0.2, awaken), 2.9 * f2 * Math.max(0.2, awaken), 1);
+      flameRightRef.current.material.opacity = 0.78 * awaken;
     }
   });
 
@@ -89,33 +106,25 @@ export function Mausoleum({ enableShadows }: MausoleumProps) {
     lightRef: React.RefObject<THREE.PointLight | null>;
     flameRef: React.RefObject<THREE.Sprite | null>;
   }) => (
-    <group position={[x, 0.35, 8.6]}>
-      {/* Stone pedestal */}
+    <group position={[x, 0.35, 9.2]}>
       <mesh position={[0, 0.85, 0]} castShadow={enableShadows} receiveShadow={enableShadows}>
         <boxGeometry args={[1.05, 1.7, 1.05]} />
-        <meshStandardMaterial
-          map={stoneTex.map}
-          roughnessMap={stoneTex.roughnessMap}
-          roughness={0.86}
-        />
+        <meshStandardMaterial map={stoneTex.map} roughnessMap={stoneTex.roughnessMap} roughness={0.86} />
       </mesh>
-      {/* Iron fire bowl */}
-      <mesh position={[0, 1.92, 0]} castShadow={enableShadows}>
+      <mesh position={[0, 1.92, 0]}>
         <cylinderGeometry args={[0.68, 0.32, 0.48, 8]} />
-        <meshStandardMaterial color="#1d2229" metalness={0.86} roughness={0.42} />
+        <meshStandardMaterial color="#1d1f23" metalness={0.85} roughness={0.44} />
       </mesh>
-      {/* Glowing ember bed */}
       <mesh position={[0, 2.16, 0]}>
-        <sphereGeometry args={[0.34, 10, 8]} />
-        <meshBasicMaterial color={[2.8, 1.2, 0.32]} toneMapped={false} />
+        <sphereGeometry args={[0.32, 10, 8]} />
+        <meshBasicMaterial color={[2.5, 1.1, 0.32]} toneMapped={false} />
       </mesh>
-      {/* Flickering volumetric flame sprite */}
       <sprite ref={flameRef} position={[0, 2.85, 0]} scale={[2.3, 2.9, 1]}>
         <spriteMaterial
           map={flameTex}
-          color="#ff9340"
+          color="#e88a3e"
           transparent
-          opacity={0.78}
+          opacity={0}
           depthWrite={false}
           blending={THREE.AdditiveBlending}
         />
@@ -124,8 +133,8 @@ export function Mausoleum({ enableShadows }: MausoleumProps) {
         ref={lightRef}
         position={[0, 3.0, 0]}
         color={PALETTE.lanternFlame}
-        intensity={22}
-        distance={20}
+        intensity={0}
+        distance={22}
         decay={1.8}
       />
     </group>
@@ -133,68 +142,54 @@ export function Mausoleum({ enableShadows }: MausoleumProps) {
 
   return (
     <group
+      ref={groupRef}
       position={[WORLD.mausoleumPos.x, WORLD.mausoleumPos.y - 0.1, WORLD.mausoleumPos.z]}
+      rotation={[0, 0.46, 0]}
       name="monumental_mausoleum"
     >
-      {/* Raised stepped gothic stone terrace */}
+      {/* Stepped ashlar terrace */}
       <mesh position={[0, 0.25, 1.5]} receiveShadow={enableShadows} castShadow={enableShadows}>
-        <boxGeometry args={[20.5, 0.55, 18.0]} />
-        <meshStandardMaterial
-          map={stoneTex.map}
-          roughnessMap={stoneTex.roughnessMap}
-          bumpMap={stoneTex.bumpMap}
-          bumpScale={0.12}
-          roughness={0.88}
-        />
+        <boxGeometry args={[21.5, 0.55, 19.0]} />
+        <meshStandardMaterial map={stoneTex.map} roughnessMap={stoneTex.roughnessMap} bumpMap={stoneTex.bumpMap} bumpScale={0.14} roughness={0.88} />
       </mesh>
       <mesh position={[0, 0.62, 0.6]} receiveShadow={enableShadows} castShadow={enableShadows}>
-        <boxGeometry args={[17.2, 0.35, 13.8]} />
-        <meshStandardMaterial
-          map={stoneTex.map}
-          roughnessMap={stoneTex.roughnessMap}
-          roughness={0.86}
-        />
-      </mesh>
-      {/* Front wide approach steps */}
-      <mesh position={[0, 0.16, 10.9]} receiveShadow={enableShadows}>
-        <boxGeometry args={[9.5, 0.32, 1.5]} />
-        <meshStandardMaterial color="#272e36" roughness={0.9} />
-      </mesh>
-      <mesh position={[0, 0.38, 10.1]} receiveShadow={enableShadows}>
-        <boxGeometry args={[8.8, 0.24, 1.1]} />
-        <meshStandardMaterial color="#2a313a" roughness={0.9} />
+        <boxGeometry args={[18.2, 0.35, 14.5]} />
+        <meshStandardMaterial map={stoneTex.map} roughnessMap={stoneTex.roughnessMap} roughness={0.86} />
       </mesh>
 
-      {/* Scaled Hero Mausoleum GLB */}
+      {/* Scaled Hero Mausoleum */}
       <group position={[0, 0.78, 0]} scale={WORLD.mausoleumScale}>
         <primitive object={prepared} />
       </group>
 
-      {/* Eerie warm amber sanctuary glow spilling from the mausoleum doorway */}
+      {/* Awakening supernatural crypt doorway glow veil */}
+      <mesh position={[0, 3.6, 5.15]}>
+        <planeGeometry args={[2.8, 5.2]} />
+        <meshBasicMaterial
+          ref={cryptPlaneMatRef}
+          map={flameTex}
+          color="#d94e32"
+          transparent
+          opacity={0.08}
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+        />
+      </mesh>
+
       <pointLight
         ref={cryptLightRef}
-        position={[0, 4.4, 5.4]}
-        color={PALETTE.cryptGlow}
-        intensity={42}
-        distance={28}
-        decay={1.65}
-      />
-      {/* Cool moonlit rim accent carving out upper gothic spire */}
-      <pointLight
-        position={[0, 19.5, -6.5]}
-        color="#8bb8f0"
-        intensity={55}
-        distance={38}
-        decay={1.5}
+        position={[0, 4.4, 6.2]}
+        color={PALETTE.cryptAmber}
+        intensity={12}
+        distance={32}
+        decay={1.6}
       />
 
-      {/* Flanking iron fire braziers */}
-      <Brazier x={-5.8} lightRef={brazierLeftRef} flameRef={flameLeftRef} />
-      <Brazier x={5.8} lightRef={brazierRightRef} flameRef={flameRightRef} />
+      <Brazier x={-6.0} lightRef={brazierLeftRef} flameRef={flameLeftRef} />
+      <Brazier x={6.0} lightRef={brazierRightRef} flameRef={flameRightRef} />
 
-      {/* Wall-mounted medieval lanterns flanking the main stone entrance */}
-      <WallLantern position={[-6.4, 4.8, 4.9]} rotation={[0, Math.PI, 0]} scale={0.032} flickerOffset={0.7} />
-      <WallLantern position={[6.4, 4.8, 4.9]} rotation={[0, Math.PI, 0]} scale={0.032} flickerOffset={2.2} />
+      <WallLantern position={[-6.8, 4.9, 5.2]} rotation={[0, Math.PI, 0]} scale={0.032} flickerOffset={0.7} />
+      <WallLantern position={[6.8, 4.9, 5.2]} rotation={[0, Math.PI, 0]} scale={0.032} flickerOffset={2.2} />
     </group>
   );
 }

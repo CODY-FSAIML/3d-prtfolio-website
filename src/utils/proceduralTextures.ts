@@ -26,8 +26,8 @@ function configureTexture(
 }
 
 /**
- * Generates wet midnight gothic cobblestone/asphalt road PBR textures with puddles
- * and subtle tire sheen so headlight and taillight cast realistic specular reflections.
+ * Obsidian-ash wet gothic cobblestone road with realistic rain puddle specular streaks.
+ * Neutral desaturated slate tone so moonlight is crisp silver and lanterns glow rich amber.
  */
 export function createWetRoadTextures(): ProceduralPBRSet {
   const size = 512;
@@ -43,15 +43,13 @@ export function createWetRoadTextures(): ProceduralPBRSet {
   const rCtx = roughCanvas.getContext('2d')!;
   const bCtx = bumpCanvas.getContext('2d')!;
 
-  // Base dark damp slate-asphalt mortar
-  cCtx.fillStyle = '#171b22';
+  cCtx.fillStyle = '#15171a';
   cCtx.fillRect(0, 0, size, size);
-  rCtx.fillStyle = '#8b8b8b';
+  rCtx.fillStyle = '#8c8c8c';
   rCtx.fillRect(0, 0, size, size);
   bCtx.fillStyle = '#242424';
   bCtx.fillRect(0, 0, size, size);
 
-  // Subtle gothic cobblestone rows
   const rows = 14;
   const rowH = size / rows;
   for (let row = 0; row < rows; row++) {
@@ -67,9 +65,8 @@ export function createWetRoadTextures(): ProceduralPBRSet {
       const w = colW - pad * 2;
       const h = rowH - pad * 2;
 
-      const shade = 26 + Math.floor(rng() * 20);
-      const blueTint = 4 + Math.floor(rng() * 8);
-      cCtx.fillStyle = `rgb(${shade}, ${shade + 3}, ${shade + blueTint + 4})`;
+      const shade = 29 + Math.floor(rng() * 20);
+      cCtx.fillStyle = `rgb(${shade}, ${shade + 1}, ${shade + 3})`;
       cCtx.beginPath();
       cCtx.roundRect(x, y, w, h, 4);
       cCtx.fill();
@@ -80,7 +77,7 @@ export function createWetRoadTextures(): ProceduralPBRSet {
       bCtx.roundRect(x, y, w, h, 4);
       bCtx.fill();
 
-      const stoneRough = 78 + Math.floor(rng() * 92);
+      const stoneRough = 82 + Math.floor(rng() * 92);
       rCtx.fillStyle = `rgb(${stoneRough}, ${stoneRough}, ${stoneRough})`;
       rCtx.beginPath();
       rCtx.roundRect(x, y, w, h, 4);
@@ -88,56 +85,53 @@ export function createWetRoadTextures(): ProceduralPBRSet {
     }
   }
 
-  // Fine mineral grain
-  for (let i = 0; i < 4500; i++) {
+  for (let i = 0; i < 4800; i++) {
     const gx = rng() * size;
     const gy = rng() * size;
-    const v = rng() > 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.09)';
-    cCtx.fillStyle = v;
+    cCtx.fillStyle = rng() > 0.5 ? 'rgba(255,255,255,0.032)' : 'rgba(0,0,0,0.11)';
     cCtx.fillRect(gx, gy, 2, 2);
   }
 
-  // Glossy rain puddles (low roughness patches catching headlight & moon reflection!)
-  for (let i = 0; i < 7; i++) {
-    const px = 90 + rng() * (size - 180);
+  // Glossy wet rain puddles reflecting moonlight, amber lanterns & subtle crimson tail
+  for (let i = 0; i < 8; i++) {
+    const px = 85 + rng() * (size - 170);
     const py = rng() * size;
-    const rx = 50 + rng() * 95;
-    const ry = 35 + rng() * 75;
+    const rx = 52 + rng() * 98;
+    const ry = 36 + rng() * 78;
     const grad = rCtx.createRadialGradient(px, py, 6, px, py, Math.max(rx, ry));
-    grad.addColorStop(0, 'rgba(18, 18, 18, 0.92)');
-    grad.addColorStop(0.65, 'rgba(32, 32, 32, 0.72)');
-    grad.addColorStop(1, 'rgba(120, 120, 120, 0)');
+    grad.addColorStop(0, 'rgba(14, 14, 14, 0.94)');
+    grad.addColorStop(0.62, 'rgba(28, 28, 28, 0.72)');
+    grad.addColorStop(1, 'rgba(125, 125, 125, 0)');
     rCtx.fillStyle = grad;
     rCtx.beginPath();
     rCtx.ellipse(px, py, rx, ry, rng() * Math.PI, 0, Math.PI * 2);
     rCtx.fill();
 
-    // Darken wet puddle stone slightly
     const cGrad = cCtx.createRadialGradient(px, py, 4, px, py, Math.max(rx, ry));
-    cGrad.addColorStop(0, 'rgba(8, 12, 18, 0.42)');
-    cGrad.addColorStop(1, 'rgba(8, 12, 18, 0)');
+    cGrad.addColorStop(0, 'rgba(8, 9, 12, 0.45)');
+    cGrad.addColorStop(1, 'rgba(8, 9, 12, 0)');
     cCtx.fillStyle = cGrad;
     cCtx.beginPath();
     cCtx.ellipse(px, py, rx, ry, 0, 0, Math.PI * 2);
     cCtx.fill();
   }
 
-  // Damp moss & mud darkening along left & right edges (U = 0 and U = 1)
+  // Damp ash-mud edges blending seamlessly into cemetery terrain
   const edgeGradL = cCtx.createLinearGradient(0, 0, size * 0.16, 0);
-  edgeGradL.addColorStop(0, 'rgba(14, 20, 16, 0.92)');
-  edgeGradL.addColorStop(1, 'rgba(14, 20, 16, 0)');
+  edgeGradL.addColorStop(0, 'rgba(14, 16, 15, 0.94)');
+  edgeGradL.addColorStop(1, 'rgba(14, 16, 15, 0)');
   cCtx.fillStyle = edgeGradL;
   cCtx.fillRect(0, 0, size * 0.18, size);
 
   const edgeGradR = cCtx.createLinearGradient(size, 0, size * 0.84, 0);
-  edgeGradR.addColorStop(0, 'rgba(14, 20, 16, 0.92)');
-  edgeGradR.addColorStop(1, 'rgba(14, 20, 16, 0)');
+  edgeGradR.addColorStop(0, 'rgba(14, 16, 15, 0.94)');
+  edgeGradR.addColorStop(1, 'rgba(14, 16, 15, 0)');
   cCtx.fillStyle = edgeGradR;
   cCtx.fillRect(size * 0.82, 0, size * 0.18, size);
 
-  const map = configureTexture(colorCanvas, 1, 28, true, 8);
-  const roughnessMap = configureTexture(roughCanvas, 1, 28, false, 4);
-  const bumpMap = configureTexture(bumpCanvas, 1, 28, false, 4);
+  const map = configureTexture(colorCanvas, 1, 54, true, 8);
+  const roughnessMap = configureTexture(roughCanvas, 1, 54, false, 4);
+  const bumpMap = configureTexture(bumpCanvas, 1, 54, false, 4);
 
   return {
     map,
@@ -152,7 +146,7 @@ export function createWetRoadTextures(): ProceduralPBRSet {
 }
 
 /**
- * Generates dark mossy midnight cemetery soil & fallen ash ground textures.
+ * Desaturated dark ash soil, dead moss, and wet stone grit.
  */
 export function createCemeteryGroundTextures(): ProceduralPBRSet {
   const size = 512;
@@ -168,24 +162,25 @@ export function createCemeteryGroundTextures(): ProceduralPBRSet {
   const rCtx = roughCanvas.getContext('2d')!;
   const bCtx = bumpCanvas.getContext('2d')!;
 
-  cCtx.fillStyle = '#121719';
+  cCtx.fillStyle = '#121315';
   cCtx.fillRect(0, 0, size, size);
   rCtx.fillStyle = '#c8c8c8';
   rCtx.fillRect(0, 0, size, size);
   bCtx.fillStyle = '#707070';
   bCtx.fillRect(0, 0, size, size);
 
-  // Mossy soil blotches
-  for (let i = 0; i < 420; i++) {
+  for (let i = 0; i < 460; i++) {
     const x = rng() * size;
     const y = rng() * size;
     const r = 12 + rng() * 44;
-    const isMoss = rng() > 0.56;
+    const isAsh = rng() > 0.55;
     const grad = cCtx.createRadialGradient(x, y, 2, x, y, r);
-    if (isMoss) {
-      grad.addColorStop(0, `rgba(${22 + Math.floor(rng() * 14)}, ${31 + Math.floor(rng() * 18)}, ${24 + Math.floor(rng() * 12)}, 0.42)`);
+    if (isAsh) {
+      const v = 24 + Math.floor(rng() * 14);
+      grad.addColorStop(0, `rgba(${v}, ${v + 1}, ${v + 2}, 0.44)`);
     } else {
-      grad.addColorStop(0, `rgba(${18 + Math.floor(rng() * 14)}, ${20 + Math.floor(rng() * 14)}, ${25 + Math.floor(rng() * 16)}, 0.46)`);
+      const v = 16 + Math.floor(rng() * 12);
+      grad.addColorStop(0, `rgba(${v}, ${v + 4}, ${v}, 0.36)`);
     }
     grad.addColorStop(1, 'rgba(0,0,0,0)');
     cCtx.fillStyle = grad;
@@ -193,9 +188,9 @@ export function createCemeteryGroundTextures(): ProceduralPBRSet {
     cCtx.arc(x, y, r, 0, Math.PI * 2);
     cCtx.fill();
 
-    const bv = 80 + Math.floor(rng() * 110);
+    const bv = 80 + Math.floor(rng() * 115);
     const bGrad = bCtx.createRadialGradient(x, y, 2, x, y, r * 0.8);
-    bGrad.addColorStop(0, `rgba(${bv},${bv},${bv},0.28)`);
+    bGrad.addColorStop(0, `rgba(${bv},${bv},${bv},0.3)`);
     bGrad.addColorStop(1, 'rgba(112,112,112,0)');
     bCtx.fillStyle = bGrad;
     bCtx.beginPath();
@@ -203,20 +198,19 @@ export function createCemeteryGroundTextures(): ProceduralPBRSet {
     bCtx.fill();
   }
 
-  // Scattered damp pebbles, dead grass blades & organic grit
-  for (let i = 0; i < 6000; i++) {
+  for (let i = 0; i < 6200; i++) {
     const x = rng() * size;
     const y = rng() * size;
     const s = 1 + rng() * 2.2;
-    cCtx.fillStyle = rng() > 0.45 ? 'rgba(62,74,82,0.16)' : 'rgba(6,8,10,0.34)';
+    cCtx.fillStyle = rng() > 0.45 ? 'rgba(84,88,92,0.14)' : 'rgba(4,5,6,0.38)';
     cCtx.fillRect(x, y, s, s);
-    rCtx.fillStyle = rng() > 0.72 ? 'rgba(95,95,95,0.22)' : 'rgba(215,215,215,0.18)';
+    rCtx.fillStyle = rng() > 0.72 ? 'rgba(92,92,92,0.22)' : 'rgba(218,218,218,0.18)';
     rCtx.fillRect(x, y, s * 2, s * 2);
   }
 
-  const map = configureTexture(colorCanvas, 26, 26, true, 4);
-  const roughnessMap = configureTexture(roughCanvas, 26, 26, false, 4);
-  const bumpMap = configureTexture(bumpCanvas, 26, 26, false, 4);
+  const map = configureTexture(colorCanvas, 34, 42, true, 4);
+  const roughnessMap = configureTexture(roughCanvas, 34, 42, false, 4);
+  const bumpMap = configureTexture(bumpCanvas, 34, 42, false, 4);
 
   return {
     map,
@@ -231,7 +225,8 @@ export function createCemeteryGroundTextures(): ProceduralPBRSet {
 }
 
 /**
- * Generates weathered gothic ashlar stone texture for gate pillars, fence plinths, and mausoleum terrace.
+ * Weathered ashlar gothic masonry texture for gate piers, ruined bridge arches,
+ * monument dais, and mausoleum terrace.
  */
 export function createGothicStoneTextures(repeatX = 2, repeatY = 4): ProceduralPBRSet {
   const size = 512;
@@ -247,11 +242,11 @@ export function createGothicStoneTextures(repeatX = 2, repeatY = 4): ProceduralP
   const rCtx = roughCanvas.getContext('2d')!;
   const bCtx = bumpCanvas.getContext('2d')!;
 
-  cCtx.fillStyle = '#1b2028';
+  cCtx.fillStyle = '#181a1d';
   cCtx.fillRect(0, 0, size, size);
-  rCtx.fillStyle = '#b6b6b6';
+  rCtx.fillStyle = '#b4b4b4';
   rCtx.fillRect(0, 0, size, size);
-  bCtx.fillStyle = '#202020';
+  bCtx.fillStyle = '#1e1e1e';
   bCtx.fillRect(0, 0, size, size);
 
   const rows = 8;
@@ -266,28 +261,27 @@ export function createGothicStoneTextures(repeatX = 2, repeatY = 4): ProceduralP
       const y = row * rowH + pad;
       const w = colW - pad * 2;
       const h = rowH - pad * 2;
-      const tone = 44 + Math.floor(rng() * 24);
-      cCtx.fillStyle = `rgb(${tone}, ${tone + 4}, ${tone + 10})`;
+      const tone = 42 + Math.floor(rng() * 24);
+      cCtx.fillStyle = `rgb(${tone}, ${tone + 1}, ${tone + 3})`;
       cCtx.fillRect(x, y, w, h);
 
-      const bVal = 135 + Math.floor(rng() * 75);
+      const bVal = 135 + Math.floor(rng() * 80);
       bCtx.fillStyle = `rgb(${bVal}, ${bVal}, ${bVal})`;
       bCtx.fillRect(x, y, w, h);
 
-      const rVal = 148 + Math.floor(rng() * 68);
+      const rVal = 138 + Math.floor(rng() * 72);
       rCtx.fillStyle = `rgb(${rVal}, ${rVal}, ${rVal})`;
       rCtx.fillRect(x, y, w, h);
     }
   }
 
-  // Vertical rain grime streaks
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < 95; i++) {
     const x = rng() * size;
-    const y = rng() * size * 0.4;
-    const h = 80 + rng() * 240;
+    const y = rng() * size * 0.35;
+    const h = 90 + rng() * 260;
     const grad = cCtx.createLinearGradient(0, y, 0, y + h);
-    grad.addColorStop(0, 'rgba(8, 12, 16, 0.36)');
-    grad.addColorStop(1, 'rgba(8, 12, 16, 0)');
+    grad.addColorStop(0, 'rgba(7, 8, 10, 0.4)');
+    grad.addColorStop(1, 'rgba(7, 8, 10, 0)');
     cCtx.fillStyle = grad;
     cCtx.fillRect(x, y, 4 + rng() * 14, h);
   }
@@ -309,7 +303,7 @@ export function createGothicStoneTextures(repeatX = 2, repeatY = 4): ProceduralP
 }
 
 /**
- * Generates soft radial alpha sprite texture for ground fog cards & embers.
+ * Neutral desaturated smoke / mist puff sprite texture (zero blue cast).
  */
 export function createSoftSmokeTexture(): THREE.CanvasTexture {
   const size = 256;
@@ -319,16 +313,16 @@ export function createSoftSmokeTexture(): THREE.CanvasTexture {
   const rng = createSeededRandom(5521);
 
   ctx.clearRect(0, 0, size, size);
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < 20; i++) {
     const angle = rng() * Math.PI * 2;
     const dist = rng() * 44;
     const cx = size * 0.5 + Math.cos(angle) * dist;
     const cy = size * 0.5 + Math.sin(angle) * dist;
     const r = 64 + rng() * 48;
     const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, r);
-    grad.addColorStop(0, 'rgba(205, 222, 246, 0.14)');
-    grad.addColorStop(0.55, 'rgba(155, 180, 214, 0.06)');
-    grad.addColorStop(1, 'rgba(120, 145, 180, 0)');
+    grad.addColorStop(0, 'rgba(206, 210, 216, 0.14)');
+    grad.addColorStop(0.55, 'rgba(155, 160, 168, 0.06)');
+    grad.addColorStop(1, 'rgba(115, 120, 128, 0)');
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -341,17 +335,17 @@ export function createSoftSmokeTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-/**
- * Generates a crisp glowing radial texture for embers, dust motes, and moon halo.
- */
-export function createGlowDiscTexture(innerColor = '#ffffff', outerColor = 'rgba(255,255,255,0)'): THREE.CanvasTexture {
+export function createGlowDiscTexture(
+  innerColor = '#ffffff',
+  outerColor = 'rgba(255,255,255,0)'
+): THREE.CanvasTexture {
   const size = 128;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d')!;
   const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
   grad.addColorStop(0, innerColor);
-  grad.addColorStop(0.32, innerColor);
+  grad.addColorStop(0.28, innerColor);
   grad.addColorStop(1, outerColor);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);

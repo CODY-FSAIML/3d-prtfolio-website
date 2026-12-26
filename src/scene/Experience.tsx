@@ -1,8 +1,10 @@
 import { Suspense, useMemo, useRef } from 'react';
 import { Environment, Lightformer, useGLTF } from '@react-three/drei';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { MODEL_PATHS, PALETTE, ROAD_CURVE, WORLD } from '../config/sceneConfig';
-import { getTerrainHeight } from '../utils/terrainMath';
+import { getTerrainHeight, isInRavine } from '../utils/terrainMath';
+import { smoothstep } from '../utils/seededRandom';
 import type { DeviceProfile } from '../hooks/useDeviceTier';
 import type { ScrollStateRef } from '../hooks/useScrollTimeline';
 import { MidnightSky } from './MidnightSky';
@@ -10,14 +12,18 @@ import { CemeteryTerrain } from './CemeteryTerrain';
 import { IronGate } from './IronGate';
 import { DeadForest } from './DeadForest';
 import { Tombstones } from './Tombstones';
+import { RuinedBridge } from './RuinedBridge';
+import { DiscoveryMonument } from './DiscoveryMonument';
 import { Mausoleum } from './Mausoleum';
+import { ArchitectAltar } from './ArchitectAltar';
+import { EnvironmentalDebris } from './EnvironmentalDebris';
+import { GhostSilhouettes } from './GhostSilhouettes';
 import { Motorcycle } from './Motorcycle';
 import { Atmosphere } from './Atmosphere';
 import { CameraRig } from './CameraRig';
 import { PostEffects } from './PostEffects';
 import { WallLantern } from './Lanterns';
 
-// Preload all optimized GLBs immediately
 Object.values(MODEL_PATHS).forEach((url) => useGLTF.preload(url));
 
 interface ExperienceProps {
@@ -26,55 +32,87 @@ interface ExperienceProps {
 }
 
 /**
- * Weathered stone lantern posts spaced gracefully along the winding cemetery avenue,
- * visually drawing the eye forward through the midnight fog toward the mausoleum.
+ * Reactive roadside stone lantern posts spanning Chapters II, III & V.
+ * Each lantern ignites sequentially ahead of the motorcycle as it approaches!
  */
-function AvenueLanternPosts({ enableShadows }: { enableShadows: boolean }) {
+function AvenueLanternPosts({
+  scrollStateRef,
+  enableShadows,
+}: {
+  scrollStateRef: React.MutableRefObject<ScrollStateRef>;
+  enableShadows: boolean;
+}) {
   const posts = useMemo(() => {
-    const specs: Array<{ u: number; side: number; flicker: number }> = [
-      { u: 0.34, side: -1, flicker: 0.4 },
-      { u: 0.50, side: 1, flicker: 1.8 },
-      { u: 0.66, side: -1, flicker: 3.1 },
-      { u: 0.80, side: 1, flicker: 4.5 },
+    const specs: Array<{ u: number; side: number; trigger: number; flicker: number }> = [
+      { u: 0.16, side: -1, trigger: 0.11, flicker: 0.4 },
+      { u: 0.25, side: 1, trigger: 0.20, flicker: 1.8 },
+      { u: 0.35, side: -1, trigger: 0.30, flicker: 3.1 },
+      { u: 0.46, side: 1, trigger: 0.41, flicker: 4.5 },
+      { u: 0.72, side: 1, trigger: 0.67, flicker: 5.2 },
+      { u: 0.84, side: -1, trigger: 0.79, flicker: 6.4 },
     ];
     const p = new THREE.Vector3();
     const t = new THREE.Vector3();
     const up = new THREE.Vector3(0, 1, 0);
     const right = new THREE.Vector3();
 
-    return specs.map((spec, idx) => {
-      ROAD_CURVE.getPointAt(spec.u, p);
-      ROAD_CURVE.getTangentAt(spec.u, t).normalize();
-      right.crossVectors(t, up).normalize();
-      const x = p.x + right.x * (WORLD.roadWidth * 0.5 + 1.15) * spec.side;
-      const z = p.z + right.z * (WORLD.roadWidth * 0.5 + 1.15) * spec.side;
-      const y = getTerrainHeight(x, z);
-      // Face lantern arm toward the road center
-      const yaw = Math.atan2(-right.x * spec.side, -right.z * spec.side) + Math.PI;
-      return { key: idx, x, y, z, yaw, flicker: spec.flicker };
-    });
+    return specs
+      .map((spec, idx) => {
+        ROAD_CURVE.getPointAt(spec.u, p);
+        if (isInRavine(p.z) > 0.2) return null;
+        ROAD_CURVE.getTangentAt(spec.u, t).normalize();
+        right.crossVectors(t, up).normalize();
+        const x = p.x + right.x * (WORLD.roadWidth * 0.5 + 1.2) * spec.side;
+        const z = p.z + right.z * (WORLD.roadWidth * 0.5 + 1.2) * spec.side;
+        const y = getTerrainHeight(x, z);
+        const yaw = Math.atan2(-right.x * spec.side, -right.z * spec.side) + Math.PI;
+        return { key: idx, x, y, z, yaw, trigger: spec.trigger, flicker: spec.flicker };
+      })
+      .filter((v): v is NonNullable<typeof v> => v !== null);
   }, []);
+
+  const lightRefs = useRef<Array<THREE.PointLight | null>>([]);
+
+  useFrame(() => {
+    const p = scrollStateRef.current.smoothProgress;
+    posts.forEach((post, idx) => {
+      const l = lightRefs.current[idx];
+      if (!l) return;
+      const ignite = smoothstep(post.trigger - 0.05, post.trigger + 0.03, p);
+      // Fade down far behind the bike so max active point lights stay tiny on GTX 1650
+      const trail = 1 - smoothstep(post.trigger + 0.22, post.trigger + 0.34, p);
+      l.intensity = 16 * ignite * trail;
+    });
+  });
 
   return (
     <group name="avenue_lantern_posts">
-      {posts.map((post) => (
+      {posts.map((post, idx) => (
         <group key={post.key} position={[post.x, post.y, post.z]} rotation={[0, post.yaw, 0]}>
           <mesh position={[0, 1.85, 0]} castShadow={enableShadows} receiveShadow={enableShadows}>
             <boxGeometry args={[0.42, 3.7, 0.42]} />
-            <meshStandardMaterial color="#252c35" roughness={0.9} metalness={0.05} />
+            <meshStandardMaterial color="#23252a" roughness={0.9} metalness={0.05} />
           </mesh>
           <mesh position={[0, 3.78, 0]}>
             <boxGeometry args={[0.56, 0.24, 0.56]} />
-            <meshStandardMaterial color="#2d343e" roughness={0.86} />
+            <meshStandardMaterial color="#2a2c31" roughness={0.86} />
           </mesh>
           <WallLantern
             position={[0, 3.15, -0.24]}
             rotation={[0, 0, 0]}
             scale={0.023}
-            withLight
-            lightIntensity={15}
-            lightDistance={15}
+            withLight={false}
             flickerOffset={post.flicker}
+          />
+          <pointLight
+            ref={(el) => {
+              lightRefs.current[idx] = el;
+            }}
+            position={[0, 3.25, -0.6]}
+            color={PALETTE.lanternFlame}
+            intensity={0}
+            distance={17}
+            decay={1.85}
           />
         </group>
       ))}
@@ -88,71 +126,71 @@ export function Experience({ profile, scrollStateRef }: ExperienceProps) {
     forward: new THREE.Vector3(0, 0, -1),
     right: new THREE.Vector3(1, 0, 0),
     bankAngle: 0,
-    u: 0.045,
+    u: 0.032,
   });
 
   return (
     <>
       <color attach="background" args={[PALETTE.skyZenith]} />
-      <fogExp2 attach="fog" args={[PALETTE.fogColor, 0.0155]} />
+      <fogExp2 attach="fog" args={[PALETTE.fogColor, 0.0128]} />
 
-      {/* Subtle procedural IBL reflections so black café racer paint & chrome gleam in moonlight */}
-      <Environment resolution={128} frames={1} environmentIntensity={0.42}>
+      {/* Neutral obsidian/ash/amber IBL reflections (no excessive blue cast!) */}
+      <Environment resolution={128} frames={1} environmentIntensity={0.4}>
         <Lightformer
           form="circle"
-          intensity={3.2}
-          color="#a8caf5"
-          position={[0, 18, -40]}
-          scale={18}
+          intensity={2.8}
+          color="#d9d6cf"
+          position={[0, 20, -60]}
+          scale={22}
         />
         <Lightformer
           form="ring"
-          intensity={0.9}
-          color="#46648e"
-          position={[0, 25, 0]}
+          intensity={0.75}
+          color="#5c6068"
+          position={[0, 26, 0]}
           rotation={[Math.PI / 2, 0, 0]}
-          scale={30}
+          scale={34}
         />
         <Lightformer
           form="rect"
-          intensity={0.8}
-          color="#ff994f"
-          position={[-12, 5, 0]}
+          intensity={0.72}
+          color="#e09048"
+          position={[-14, 5, 0]}
           rotation={[0, Math.PI / 2, 0]}
-          scale={[10, 4, 1]}
+          scale={[12, 4, 1]}
         />
         <Lightformer
           form="rect"
-          intensity={0.8}
-          color="#ff994f"
-          position={[12, 5, 0]}
+          intensity={0.72}
+          color="#e09048"
+          position={[14, 5, 0]}
           rotation={[0, -Math.PI / 2, 0]}
-          scale={[10, 4, 1]}
+          scale={[12, 4, 1]}
         />
       </Environment>
 
-      {/* Atmospheric midnight moonlight rig */}
-      <hemisphereLight args={['#3b567e', '#11161e', 0.62]} />
+      {/* Restrained neutral midnight skylight */}
+      <hemisphereLight args={['#464c56', '#0d0e11', 0.56]} />
 
-      {/* Primary moon directional key light casting long dramatic gothic shadows */}
+      {/* Pale silver-ash directional moonlight */}
       <directionalLight
-        position={[18, 42, -62]}
-        intensity={1.95}
+        position={[24, 52, -95]}
+        intensity={1.9}
         color={PALETTE.moonLight}
         castShadow={profile.enableShadows}
         shadow-mapSize={[profile.shadowMapSize, profile.shadowMapSize]}
         shadow-camera-near={5}
-        shadow-camera-far={220}
-        shadow-camera-left={-55}
-        shadow-camera-right={55}
-        shadow-camera-top={65}
-        shadow-camera-bottom={-65}
+        shadow-camera-far={340}
+        shadow-camera-left={-75}
+        shadow-camera-right={75}
+        shadow-camera-top={95}
+        shadow-camera-bottom={-95}
         shadow-bias={-0.0004}
-        shadow-normalBias={0.04}
+        shadow-normalBias={0.05}
       />
 
-      {/* Soft cool rim fill from behind camera to keep dark ironwork & bike silhouette readable */}
-      <directionalLight position={[-14, 16, 48]} intensity={0.45} color="#587aa8" />
+      {/* Soft cool-ash rim light carving black silhouettes against mist */}
+      <directionalLight position={[-18, 18, 52]} intensity={0.42} color="#686f7a" />
 
       <MidnightSky />
 
@@ -173,8 +211,32 @@ export function Experience({ profile, scrollStateRef }: ExperienceProps) {
           count={profile.tombstoneCount}
           enableShadows={profile.enableShadows}
         />
-        <Mausoleum enableShadows={profile.enableShadows} />
-        <AvenueLanternPosts enableShadows={profile.enableShadows} />
+        <EnvironmentalDebris
+          rockCount={profile.rockCount}
+          leafCount={profile.leafCount}
+          enableShadows={profile.enableShadows}
+        />
+        <DiscoveryMonument
+          scrollStateRef={scrollStateRef}
+          enableShadows={profile.enableShadows}
+        />
+        <RuinedBridge
+          scrollStateRef={scrollStateRef}
+          enableShadows={profile.enableShadows}
+        />
+        <Mausoleum
+          scrollStateRef={scrollStateRef}
+          enableShadows={profile.enableShadows}
+        />
+        <ArchitectAltar
+          scrollStateRef={scrollStateRef}
+          enableShadows={profile.enableShadows}
+        />
+        <AvenueLanternPosts
+          scrollStateRef={scrollStateRef}
+          enableShadows={profile.enableShadows}
+        />
+        <GhostSilhouettes scrollStateRef={scrollStateRef} />
         <Motorcycle
           scrollStateRef={scrollStateRef}
           bikeWorldPoseRef={bikeWorldPoseRef}
@@ -186,6 +248,7 @@ export function Experience({ profile, scrollStateRef }: ExperienceProps) {
         fogCardCount={profile.fogCardCount}
         emberCount={profile.emberCount}
         dustCount={profile.dustCount}
+        bikeWorldPoseRef={bikeWorldPoseRef}
       />
 
       <CameraRig

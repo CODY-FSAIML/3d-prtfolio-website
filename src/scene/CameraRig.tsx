@@ -17,11 +17,69 @@ interface CameraRigProps {
   isMobile: boolean;
 }
 
+interface CameraShot {
+  p: number;
+  /** Offset relative to motorcycle local frame: x = right, y = up, z = forward (+ahead, -behind) */
+  localOffset: [number, number, number];
+  /** Look target relative to motorcycle local frame OR optional world landmark override */
+  lookLocal: [number, number, number];
+  lookWorld?: THREE.Vector3;
+  lookWorldWeight?: number;
+  fov: number;
+}
+
 /**
- * Cinema-grade third-person tracking camera following the riderless café racer.
- * Blends seamlessly across story beats with damped inertia, subtle banking follow,
- * dynamic FOV response, and gentle pointer parallax. 100% reversible on scroll.
+ * Scroll-driven multi-angle cinematic camera system across all 6 chapters.
+ * Uses smooth hermite-interpolated positions + Quaternion.slerp() orientations
+ * for zero sudden cuts, zero shaking, and 100% seamless reverse scrolling.
+ *
+ * Includes:
+ * - Opening close-up of the café racer
+ * - Smooth 180° introductory orbit around the bike
+ * - Low-angle tracking shots
+ * - Rear chase camera
+ * - Side-profile tracking shot
+ * - Wide environmental reveals (Discovery & Ruined Bridge)
+ * - Monument close-up tilt
+ * - Dramatic final crane pullback framing The Architect & pale supermoon
  */
+const SHOTS: CameraShot[] = [
+  // Opening macro close-up (front-right wheel / tank / headlight)
+  { p: 0.0, localOffset: [2.1, 1.08, 2.35], lookLocal: [-0.05, 0.72, -0.15], fov: 38 },
+  // 180° introductory orbit midpoint — dramatic pure side-profile
+  { p: 0.032, localOffset: [3.6, 1.25, 0.0], lookLocal: [0.0, 0.85, 0.25], fov: 42 },
+  // Orbit completes behind riderless café racer facing colossal iron gate
+  { p: 0.068, localOffset: [0.65, 1.88, -5.1], lookLocal: [0.0, 2.05, 14.0], fov: 46 },
+
+  // Ch I — The Awakening: Hero rear approach as iron gates swing wide open
+  { p: 0.135, localOffset: [-0.95, 1.48, -4.6], lookLocal: [0.0, 2.15, 14.0], fov: 48 },
+
+  // Ch II — Into the Unknown: Low-angle tracking beneath vaulted dead forest
+  { p: 0.21, localOffset: [-1.45, 1.15, -4.4], lookLocal: [0.4, 1.55, 12.0], fov: 50 },
+  // Ch II — Dramatic side-profile tracking shot gliding past tree trunks
+  { p: 0.30, localOffset: [4.8, 1.52, -1.6], lookLocal: [-0.2, 1.05, 2.2], fov: 44 },
+
+  // Ch III — The First Discovery: Wide reveal framing supernatural tombstone dais
+  { p: 0.39, localOffset: [-4.6, 2.9, -6.2], lookLocal: [0.0, 2.0, 8.0], lookWorld: new THREE.Vector3(WORLD.discoveryPos.x, WORLD.discoveryPos.y + 3.2, WORLD.discoveryPos.z), lookWorldWeight: 0.65, fov: 48 },
+  // Ch III — Monument close-up tilt framing levitating stones & ritual ring
+  { p: 0.465, localOffset: [-1.8, 1.9, -4.5], lookLocal: [0.0, 2.2, 9.0], lookWorld: new THREE.Vector3(WORLD.discoveryPos.x, WORLD.discoveryPos.y + 3.4, WORLD.discoveryPos.z), lookWorldWeight: 0.58, fov: 45 },
+
+  // Ch IV — The Crossing: Wide side-elevation reveal over the ruined stone bridge & ravine fog
+  { p: 0.545, localOffset: [-10.5, 4.4, -7.8], lookLocal: [0.0, 0.8, 10.5], fov: 52 },
+  // Ch IV — Low heroic bridge rear-chase through igniting lantern stanchions
+  { p: 0.635, localOffset: [0.45, 1.55, -5.0], lookLocal: [0.0, 1.65, 14.0], fov: 47 },
+
+  // Ch V — Ghost Protocol: Low push-in revealing the awakening monumental mausoleum
+  { p: 0.74, localOffset: [3.2, 2.1, -6.8], lookLocal: [0.0, 2.0, 8.0], lookWorld: new THREE.Vector3(WORLD.mausoleumPos.x, WORLD.mausoleumPos.y + 7.2, WORLD.mausoleumPos.z), lookWorldWeight: 0.62, fov: 50 },
+  // Ch V — Sweeping courtyard arc passing glowing braziers & silent ghosts
+  { p: 0.825, localOffset: [-2.4, 2.3, -5.6], lookLocal: [0.0, 2.4, 11.0], fov: 48 },
+
+  // Ch VI — The Architect: Behind halted bike on obsidian altar
+  { p: 0.91, localOffset: [0.0, 2.05, -5.4], lookLocal: [0.0, 2.8, 14.0], lookWorld: new THREE.Vector3(WORLD.architectPos.x, WORLD.architectPos.y + 6.2, WORLD.architectPos.z - 12.0), lookWorldWeight: 0.55, fov: 46 },
+  // Ch VI — Dramatic final crane pullback framing altar, rings & pale supermoon
+  { p: 1.0, localOffset: [0.0, 6.2, -16.8], lookLocal: [0.0, 3.2, 16.0], lookWorld: new THREE.Vector3(WORLD.architectPos.x, WORLD.architectPos.y + 6.8, WORLD.architectPos.z - 14.0), lookWorldWeight: 0.72, fov: 52 },
+];
+
 export function CameraRig({
   scrollStateRef,
   bikeWorldPoseRef,
@@ -29,104 +87,115 @@ export function CameraRig({
 }: CameraRigProps) {
   const { camera } = useThree();
   const pointerRef = useRef({ x: 0, y: 0 });
-  const currentPosRef = useRef(new THREE.Vector3(0, 2.35, 25.8));
-  const currentLookRef = useRef(new THREE.Vector3(0, 1.8, 0));
+  const currentPosRef = useRef(new THREE.Vector3(2.1, 1.1, 22.3));
+  const currentQuatRef = useRef(new THREE.Quaternion());
   const initializedRef = useRef(false);
 
-  const _desiredPos = useMemo(() => new THREE.Vector3(), []);
-  const _desiredLook = useMemo(() => new THREE.Vector3(), []);
+  const _targetPos = useMemo(() => new THREE.Vector3(), []);
+  const _targetLook = useMemo(() => new THREE.Vector3(), []);
+  const _lookMatrix = useMemo(() => new THREE.Matrix4(), []);
+  const _targetQuat = useMemo(() => new THREE.Quaternion(), []);
+  const _up = useMemo(() => new THREE.Vector3(0, 1, 0), []);
+  const _off = useMemo(() => new THREE.Vector3(), []);
+  const _lookL = useMemo(() => new THREE.Vector3(), []);
+  const _worldTarget = useMemo(() => new THREE.Vector3(), []);
 
   useFrame(({ pointer }, dt) => {
     const state = scrollStateRef.current;
     const pose = bikeWorldPoseRef.current;
 
-    // Update damped scroll velocity & progress
     const prevSmooth = state.smoothProgress;
-    state.smoothProgress = damp(state.smoothProgress, state.targetProgress, 4.6, dt);
+    state.smoothProgress = damp(state.smoothProgress, state.targetProgress, 4.2, dt);
     state.velocity = (state.smoothProgress - prevSmooth) / Math.max(dt, 0.001);
 
     const p = state.smoothProgress;
-    const intro = state.introProgress;
 
-    // Smooth gentle pointer sway for living cinema presence (minimal on mobile)
-    const swayScale = isMobile ? 0.12 : 0.42;
-    pointerRef.current.x = damp(pointerRef.current.x, pointer.x * swayScale, 2.8, dt);
-    pointerRef.current.y = damp(pointerRef.current.y, pointer.y * swayScale * 0.45, 2.8, dt);
+    const swayScale = isMobile ? 0.08 : 0.28;
+    pointerRef.current.x = damp(pointerRef.current.x, pointer.x * swayScale, 2.4, dt);
+    pointerRef.current.y = damp(pointerRef.current.y, pointer.y * swayScale * 0.45, 2.4, dt);
 
-    // Story beat blends:
-    // 1. Opening reveal (intro 0 -> 1): low hero silhouette framing bike + colossal iron gate
-    const introPull = 1 - smoothstep(0.0, 0.95, intro);
+    // Find active camera shot interval
+    let idx = 0;
+    for (let i = 0; i < SHOTS.length - 1; i++) {
+      if (p >= SHOTS[i].p) idx = i;
+    }
+    const a = SHOTS[idx];
+    const b = SHOTS[Math.min(SHOTS.length - 1, idx + 1)];
+    const tRaw = b.p > a.p ? (p - a.p) / (b.p - a.p) : 0;
+    const t = smoothstep(0, 1, tRaw);
 
-    // 2. Approach & Gate passage (p 0.14 -> 0.36): swoops slightly lower and left-offset
-    const gateBeat =
-      smoothstep(0.1, 0.24, p) * (1 - smoothstep(0.32, 0.48, p));
+    // Subtle mobile pull-back so narrow viewports always frame full hero composition
+    const mobilePull = isMobile ? 1.18 : 1.0;
 
-    // 3. Winding avenue sweep (p 0.42 -> 0.78): subtle dynamic right-shoulder chase
-    const avenueBeat =
-      smoothstep(0.4, 0.56, p) * (1 - smoothstep(0.72, 0.88, p));
+    _off.set(
+      THREE.MathUtils.lerp(a.localOffset[0], b.localOffset[0], t) * mobilePull,
+      THREE.MathUtils.lerp(a.localOffset[1], b.localOffset[1], t),
+      THREE.MathUtils.lerp(a.localOffset[2], b.localOffset[2], t) * mobilePull
+    );
 
-    // 4. Mausoleum arrival (p 0.78 -> 1.0): pulls slightly back & tilts up to monumental vista
-    const arrivalBeat = smoothstep(0.76, 0.98, p);
+    _lookL.set(
+      THREE.MathUtils.lerp(a.lookLocal[0], b.lookLocal[0], t),
+      THREE.MathUtils.lerp(a.lookLocal[1], b.lookLocal[1], t),
+      THREE.MathUtils.lerp(a.lookLocal[2], b.lookLocal[2], t)
+    );
 
-    // Base trailing chase distance (slightly wider on portrait mobile so bike + gate breathe)
-    const aspectPull = isMobile ? 1.75 : 0;
-    const backDist =
-      4.85 + aspectPull + introPull * 2.15 + gateBeat * 0.55 + arrivalBeat * 2.1;
-    const camHeight =
-      2.18 + introPull * 0.55 - gateBeat * 0.38 + avenueBeat * 0.24 + arrivalBeat * 0.28;
-    const lateralOffset =
-      -gateBeat * 1.15 +
-      avenueBeat * 1.05 +
-      pose.bankAngle * -2.1 +
-      pointerRef.current.x;
-
-    // Position camera behind motorcycle along its local forward & right axes
-    _desiredPos
+    // Compute world camera target position relative to bike tangent frame
+    _targetPos
       .copy(pose.position)
-      .addScaledVector(pose.forward, -backDist)
-      .addScaledVector(pose.right, lateralOffset);
-    _desiredPos.y = pose.position.y + camHeight + pointerRef.current.y;
+      .addScaledVector(pose.right, _off.x + pointerRef.current.x)
+      .addScaledVector(pose.forward, _off.z);
+    _targetPos.y = pose.position.y + _off.y + pointerRef.current.y;
 
-    // Look ahead past the café racer toward the gate, winding road, and mausoleum
-    const lookAheadDist = 11.5 - arrivalBeat * 2.5;
-    _desiredLook
+    // Gentle bank-reactive subtle framing follow
+    _targetPos.addScaledVector(pose.right, -pose.bankAngle * 0.65);
+
+    // Compute target look-at point blended smoothly with optional landmark overrides
+    _targetLook
       .copy(pose.position)
-      .addScaledVector(pose.forward, lookAheadDist)
-      .addScaledVector(pose.right, lateralOffset * 0.12);
-    _desiredLook.y = pose.position.y + 1.85 + arrivalBeat * 3.1;
+      .addScaledVector(pose.right, _lookL.x)
+      .addScaledVector(pose.forward, _lookL.z);
+    _targetLook.y = pose.position.y + _lookL.y;
 
-    // Pull gaze subtly toward the towering mausoleum silhouette at arrival
-    if (arrivalBeat > 0.01) {
-      _desiredLook.lerp(
-        new THREE.Vector3(WORLD.mausoleumPos.x, WORLD.mausoleumPos.y + 7.2, WORLD.mausoleumPos.z),
-        arrivalBeat * 0.52
-      );
+    const aW = a.lookWorld && a.lookWorldWeight ? a.lookWorldWeight : 0;
+    const bW = b.lookWorld && b.lookWorldWeight ? b.lookWorldWeight : 0;
+    const blendW = THREE.MathUtils.lerp(aW, bW, t);
+    if (blendW > 0.001) {
+      if (a.lookWorld && b.lookWorld) {
+        _worldTarget.copy(a.lookWorld).lerp(b.lookWorld, t);
+      } else if (a.lookWorld) {
+        _worldTarget.copy(a.lookWorld);
+      } else if (b.lookWorld) {
+        _worldTarget.copy(b.lookWorld);
+      }
+      _targetLook.lerp(_worldTarget, blendW);
     }
 
+    // Build exact target quaternion orientation
+    _lookMatrix.lookAt(_targetPos, _targetLook, _up);
+    _targetQuat.setFromRotationMatrix(_lookMatrix);
+
     if (!initializedRef.current) {
-      currentPosRef.current.copy(_desiredPos);
-      currentLookRef.current.copy(_desiredLook);
+      currentPosRef.current.copy(_targetPos);
+      currentQuatRef.current.copy(_targetQuat);
       initializedRef.current = true;
     } else {
-      currentPosRef.current.x = damp(currentPosRef.current.x, _desiredPos.x, 5.2, dt);
-      currentPosRef.current.y = damp(currentPosRef.current.y, _desiredPos.y, 5.2, dt);
-      currentPosRef.current.z = damp(currentPosRef.current.z, _desiredPos.z, 5.2, dt);
+      const posLambda = 4.5;
+      currentPosRef.current.x = damp(currentPosRef.current.x, _targetPos.x, posLambda, dt);
+      currentPosRef.current.y = damp(currentPosRef.current.y, _targetPos.y, posLambda, dt);
+      currentPosRef.current.z = damp(currentPosRef.current.z, _targetPos.z, posLambda, dt);
 
-      currentLookRef.current.x = damp(currentLookRef.current.x, _desiredLook.x, 6.0, dt);
-      currentLookRef.current.y = damp(currentLookRef.current.y, _desiredLook.y, 6.0, dt);
-      currentLookRef.current.z = damp(currentLookRef.current.z, _desiredLook.z, 6.0, dt);
+      // Silky quaternion spherical interpolation (zero gimbal snapping!)
+      const slerpAlpha = 1 - Math.exp(-5.0 * Math.min(dt, 0.1));
+      currentQuatRef.current.slerp(_targetQuat, slerpAlpha);
     }
 
     camera.position.copy(currentPosRef.current);
-    camera.lookAt(currentLookRef.current);
+    camera.quaternion.copy(currentQuatRef.current);
 
-    // Subtle speed-reactive cinematic FOV
     if (camera instanceof THREE.PerspectiveCamera) {
-      const targetFov =
-        (isMobile ? 54 : 46) +
-        Math.min(7.5, Math.abs(state.velocity) * 32) +
-        arrivalBeat * 3.5;
-      camera.fov = damp(camera.fov, targetFov, 4.0, dt);
+      const baseFov = THREE.MathUtils.lerp(a.fov, b.fov, t) + (isMobile ? 6 : 0);
+      const speedFov = Math.min(5.5, Math.abs(state.velocity) * 28);
+      camera.fov = damp(camera.fov, baseFov + speedFov, 4.0, dt);
       camera.updateProjectionMatrix();
     }
   });

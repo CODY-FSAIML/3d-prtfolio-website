@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { ROAD_CURVE, WORLD } from '../config/sceneConfig';
-import { getTerrainHeight } from '../utils/terrainMath';
+import { getTerrainHeight, isInRavine } from '../utils/terrainMath';
 import { createCemeteryGroundTextures, createWetRoadTextures } from '../utils/proceduralTextures';
 
 interface CemeteryTerrainProps {
@@ -10,9 +10,9 @@ interface CemeteryTerrainProps {
 }
 
 /**
- * Generates the displaced midnight cemetery terrain mesh and sweeps a wet,
- * puddle-streaked cobblestone/asphalt road ribbon cleanly along the CatmullRomCurve3,
- * bordered by low weathered stone curbs.
+ * Expanded 6-chapter displaced obsidian-ash terrain mesh (200m x 380m) with
+ * deep sunken ravine under the ruined gothic bridge, sweeping wet cobblestone
+ * road ribbon along CatmullRomCurve3, and shoulder curbs gapped across the bridge.
  */
 export function CemeteryTerrain({ anisotropy, enableShadows }: CemeteryTerrainProps) {
   const groundTex = useMemo(() => createCemeteryGroundTextures(), []);
@@ -27,16 +27,15 @@ export function CemeteryTerrain({ anisotropy, enableShadows }: CemeteryTerrainPr
     };
   }, [groundTex, roadTex, anisotropy]);
 
-  // Procedural undulating terrain mesh matching getTerrainHeight()
   const terrainGeo = useMemo(() => {
-    const width = 180;
-    const depth = 230;
-    const segW = 92;
-    const segD = 112;
+    const width = 200;
+    const depth = 380;
+    const segW = 104;
+    const segD = 172;
     const geo = new THREE.PlaneGeometry(width, depth, segW, segD);
     geo.rotateX(-Math.PI / 2);
-    // Offset so cemetery extends from z=+45 down to z=-185
-    geo.translate(0, 0, -70);
+    // Spans z = +45 to z = -335
+    geo.translate(0, 0, -145);
 
     const pos = geo.getAttribute('position');
     for (let i = 0; i < pos.count; i++) {
@@ -49,9 +48,8 @@ export function CemeteryTerrain({ anisotropy, enableShadows }: CemeteryTerrainPr
     return geo;
   }, []);
 
-  // Winding road ribbon swept along ROAD_CURVE
   const { roadGeo, curbLeftGeo, curbRightGeo } = useMemo(() => {
-    const segments = 180;
+    const segments = 320;
     const halfW = WORLD.roadWidth * 0.5;
     const up = new THREE.Vector3(0, 1, 0);
 
@@ -59,9 +57,8 @@ export function CemeteryTerrain({ anisotropy, enableShadows }: CemeteryTerrainPr
     const uvs: number[] = [];
     const indices: number[] = [];
 
-    const buildCurbBuffers = () => ({ pos: [] as number[], idx: [] as number[] });
-    const leftCurb = buildCurbBuffers();
-    const rightCurb = buildCurbBuffers();
+    const leftCurb = { pos: [] as number[], idx: [] as number[], count: 0 };
+    const rightCurb = { pos: [] as number[], idx: [] as number[], count: 0 };
 
     const p = new THREE.Vector3();
     const t = new THREE.Vector3();
@@ -73,7 +70,6 @@ export function CemeteryTerrain({ anisotropy, enableShadows }: CemeteryTerrainPr
       ROAD_CURVE.getTangentAt(u, t).normalize();
       right.crossVectors(t, up).normalize();
 
-      // Crowned road surface (+0.055m center, +0.025m edges) so it always floats cleanly above terrain
       const lX = p.x - right.x * halfW;
       const lZ = p.z - right.z * halfW;
       const rX = p.x + right.x * halfW;
@@ -81,14 +77,10 @@ export function CemeteryTerrain({ anisotropy, enableShadows }: CemeteryTerrainPr
 
       positions.push(
         lX, p.y + 0.028, lZ,
-        p.x, p.y + 0.055, p.z,
+        p.x, p.y + 0.056, p.z,
         rX, p.y + 0.028, rZ
       );
-      uvs.push(
-        0, u,
-        0.5, u,
-        1, u
-      );
+      uvs.push(0, u, 0.5, u, 1, u);
 
       if (i < segments) {
         const base = i * 3;
@@ -98,33 +90,41 @@ export function CemeteryTerrain({ anisotropy, enableShadows }: CemeteryTerrainPr
         indices.push(base + 2, base + 4, base + 5);
       }
 
-      // Raised stone curb strips on left & right shoulders (subtle 16cm x 22cm)
-      const curbW = 0.24;
-      const curbH = 0.14;
-
-      const pushCurbSlice = (buf: { pos: number[]; idx: number[] }, edgeX: number, edgeZ: number, dir: number) => {
-        const ox = edgeX + right.x * curbW * dir;
-        const oz = edgeZ + right.z * curbW * dir;
-        buf.pos.push(
-          edgeX, p.y - 0.04, edgeZ,
-          edgeX, p.y + curbH, edgeZ,
-          ox, p.y + curbH, oz,
-          ox, p.y - 0.04, oz
-        );
-        if (i < segments) {
-          const b = i * 4;
-          const n = b + 4;
-          // Inner vertical face
-          buf.idx.push(b, n, b + 1, b + 1, n, n + 1);
-          // Top face
-          buf.idx.push(b + 1, n + 1, b + 2, b + 2, n + 1, n + 2);
-          // Outer vertical face
-          buf.idx.push(b + 2, n + 2, b + 3, b + 3, n + 2, n + 3);
-        }
-      };
-
-      pushCurbSlice(leftCurb, lX, lZ, -1);
-      pushCurbSlice(rightCurb, rX, rZ, 1);
+      // Skip stone shoulder curbs across the ruined bridge span and Architect summit circle
+      const onBridge = isInRavine(p.z) > 0.25;
+      const onSummit = p.z < -250;
+      if (!onBridge && !onSummit) {
+        const curbW = 0.24;
+        const curbH = 0.14;
+        const pushCurb = (
+          buf: { pos: number[]; idx: number[]; count: number },
+          ex: number,
+          ez: number,
+          dir: number
+        ) => {
+          const ox = ex + right.x * curbW * dir;
+          const oz = ez + right.z * curbW * dir;
+          const base = buf.count * 4;
+          buf.pos.push(
+            ex, p.y - 0.04, ez,
+            ex, p.y + curbH, ez,
+            ox, p.y + curbH, oz,
+            ox, p.y - 0.04, oz
+          );
+          if (buf.count > 0 && i > 0) {
+            const p0 = base - 4;
+            const prevPos = ROAD_CURVE.getPointAt((i - 1) / segments);
+            if (Math.abs(prevPos.z - p.z) < 4 && isInRavine(prevPos.z) <= 0.25) {
+              buf.idx.push(p0, base, p0 + 1, p0 + 1, base, base + 1);
+              buf.idx.push(p0 + 1, base + 1, p0 + 2, p0 + 2, base + 1, base + 2);
+              buf.idx.push(p0 + 2, base + 2, p0 + 3, p0 + 3, base + 2, base + 3);
+            }
+          }
+          buf.count++;
+        };
+        pushCurb(leftCurb, lX, lZ, -1);
+        pushCurb(rightCurb, rX, rZ, 1);
+      }
     }
 
     const rGeo = new THREE.BufferGeometry();
@@ -159,37 +159,34 @@ export function CemeteryTerrain({ anisotropy, enableShadows }: CemeteryTerrainPr
 
   return (
     <group name="cemetery_terrain">
-      {/* Main cemetery ground */}
       <mesh geometry={terrainGeo} receiveShadow={enableShadows}>
         <meshStandardMaterial
           map={groundTex.map}
           roughnessMap={groundTex.roughnessMap}
           bumpMap={groundTex.bumpMap}
-          bumpScale={0.18}
-          roughness={0.94}
-          metalness={0.04}
+          bumpScale={0.22}
+          roughness={0.95}
+          metalness={0.03}
         />
       </mesh>
 
-      {/* Wet winding cobblestone/asphalt road */}
       <mesh geometry={roadGeo} receiveShadow={enableShadows}>
         <meshStandardMaterial
           map={roadTex.map}
           roughnessMap={roadTex.roughnessMap}
           bumpMap={roadTex.bumpMap}
-          bumpScale={0.12}
-          roughness={0.62}
-          metalness={0.22}
+          bumpScale={0.14}
+          roughness={0.56}
+          metalness={0.26}
           side={THREE.DoubleSide}
         />
       </mesh>
 
-      {/* Stone shoulder curbs */}
       <mesh geometry={curbLeftGeo} receiveShadow={enableShadows} castShadow={enableShadows}>
-        <meshStandardMaterial color="#272e36" roughness={0.88} metalness={0.08} side={THREE.DoubleSide} />
+        <meshStandardMaterial color="#26282c" roughness={0.88} metalness={0.06} side={THREE.DoubleSide} />
       </mesh>
       <mesh geometry={curbRightGeo} receiveShadow={enableShadows} castShadow={enableShadows}>
-        <meshStandardMaterial color="#272e36" roughness={0.88} metalness={0.08} side={THREE.DoubleSide} />
+        <meshStandardMaterial color="#26282c" roughness={0.88} metalness={0.06} side={THREE.DoubleSide} />
       </mesh>
     </group>
   );
